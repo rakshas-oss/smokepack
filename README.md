@@ -12,6 +12,7 @@ Smokepack follows public security advisories, prioritizes those rated critical b
 | Browse all archived runs and files | [Archive guide](https://github.com/rakshas-oss/smokepack/tree/archive) |
 | See how the current workflow is doing | [GitHub Actions](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml) |
 | Understand the 16 example tests | [Fixture guide](docs/fixture-guide.md) |
+| Explore a synthetic vulnerability or plan vendor-supported production remediation | [User guidance and native ecosystem checks](docs/native-ecosystem.md) |
 | Reproduce or verify the results | [Technical reference](docs/technical-reference.md) |
 
 ## What happens every six hours?
@@ -19,7 +20,7 @@ Smokepack follows public security advisories, prioritizes those rated critical b
 1. **Collect** a bounded sample from 15 official advisory queries, including the Canadian Centre for Cyber Security, CISA, NIST NVD, GitHub and international sources. Preserve a complete validated CISA Known Exploited Vulnerabilities (KEV) metadata snapshot separately from the six-record advisory samples.
 2. **Prioritize** published critical severity using explicit ratings or CVSS version 3/4 scores of 9.0–10.0. Unrated items remain unknown. Known exploitation alone does not establish critical severity; the separate KEV risk report prioritizes review using publisher deadlines, ransomware and forensic-triage indicators, and exact CVE cross-source matches.
 3. **Generate** 16 reviewed synthetic defensive fixtures (small example programs and their candidate corrections), with additional predefined tests for relevant broad security categories.
-4. **Validate** each baseline and candidate. Compile both versions into WebAssembly (WASM) and independently replay the tests on Linux, macOS and Windows. A separate Linux job checks test-only signed activation through the YuKKi-OS Security Hypercompiler Fabric (SHF).
+4. **Validate** each baseline and candidate. Compile both versions into WebAssembly (WASM) and independently replay the tests on Linux, macOS and Windows. A separate Linux job checks test-only signed activation and restoration through the YuKKi-OS Security Hypercompiler Fabric (SHF); another exercises Overhauled admission and Stovecoil intelligence on verified input.
 5. **Archive** the human-readable results, machine-readable evidence, example diffs, test vectors, compiled modules and integrity hashes. Older results are preserved. Complete KEV snapshots and changes between successful snapshots are retained; the verified package manifest receives GitHub build-provenance attestation.
 
 Scheduled four times daily at **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**; GitHub may delay scheduled jobs. The workflow also supports manual runs. 
@@ -50,6 +51,15 @@ python3 tools/package_fixtures.py bundle compiled readable-results --native-stat
 ```
 
 The build command fetches public feeds; unit tests use invented offline data. Open `readable-results/README.md` after packaging. Local execution does not claim native SHF or cross-platform validation.
+
+## User guidance
+
+```sh
+python3 tools/guidance.py demo readable-results --fixture value-range
+python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000
+```
+
+The first command explains failure cases and corrections in a reviewed toy model; the second uses an actual CVE identifier (replace the invented example) to retrieve archived public advisory context and a production change-control checklist. Neither executes a target or deploys a product patch. See [native ecosystem guidance](docs/native-ecosystem.md) for input verification and limitations.
 
 ## CISA KEV intelligence
 

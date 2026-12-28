@@ -11,13 +11,8 @@ on:
       - smokepack.py
       - fixture_catalog.py
       - kev_ledger.py
-      - tools/platform_check.py
+      - tools/**
       - tests/**
-      - tools/compile_fixtures.py
-      - tools/execute_fixtures.mjs
-      - tools/package_fixtures.py
-      - tools/readable_reports.py
-      - tools/smokepack_shf.rs
       - .github/workflows/daily.yml
   pull_request:
     branches: [main]
@@ -45,6 +40,28 @@ jobs:
           node-version: '24'
       - name: Offline unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Prepare invented offline inputs for pull requests
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os, sys
+          from pathlib import Path
+          from unittest.mock import patch
+          sys.path.insert(0, "tests")
+          import smokepack as s
+          import kev_ledger as k
+          from test_kev_ledger import fixture, DAY
+          def download(url):
+              if url == s.SOURCES["us-cisa-kev"][1]:
+                  return k.encode(fixture(3))
+              raise TimeoutError
+          with patch.object(s, "download", side_effect=download):
+              s.write_bundle(Path("bundle"), DAY, s.collect(DAY), os.environ["GITHUB_SHA"])
+          PYTHON
+          python3 tools/compile_fixtures.py bundle compiled
+          node tools/execute_fixtures.mjs compiled
       - name: Collect metadata and evaluate synthetic fixtures
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
@@ -65,7 +82,7 @@ jobs:
           print("\nBaseline failures are intentional; candidate checks must pass. No product patch is deployed.")
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         with:
           name: smokepack-daily-evaluated
           path: |
@@ -117,7 +134,7 @@ jobs:
           retention-days: 14
 
   native_shf:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: evaluate
     permissions:
       contents: read
@@ -160,9 +177,85 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  native_ecosystem:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: evaluate
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rakshas-oss/Overhauled
+          ref: da112ec4098f4a9dc6db64fc7939d193f82ea6a5
+          path: overhauled
+          persist-credentials: false
+      - name: Select Stovecoil's SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rakshas-oss/Stovecoil
+          ref: main
+          path: stovecoil
+          persist-credentials: false
+      - name: Resolve immutable Stovecoil revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git -C overhauled rev-parse HEAD)" == "da112ec4098f4a9dc6db64fc7939d193f82ea6a5" ]]
+          pin=47ecec3c6097eca2e7a2a19091398e4a967de4ab181f2ca06408d8ec881fc8e8
+          if [[ "$(git -C stovecoil rev-parse HEAD)" != "$pin" ]]; then
+            git -C stovecoil fetch --depth=1 origin "$pin"
+            git -C stovecoil checkout --detach "$pin"
+          fi
+          [[ "$(git -C stovecoil rev-parse HEAD)" == "$pin" ]]
+          [[ "$(git -C stovecoil rev-parse --show-object-format)" == "sha256" ]]
+          git config --global init.defaultObjectFormat sha1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: smokepack-daily-evaluated
+          path: staging
+      - name: Check native admission, logical lanes and exact intelligence joins
+        shell: bash
+        env:
+          SMOKEPACK_PLAN: ${{ github.workspace }}/native-plan.txt
+          SMOKEPACK_BUNDLE: ${{ github.workspace }}/staging/bundle
+          CARGO_BUILD_JOBS: '2'
+        run: |
+          set -euo pipefail
+          python3 smokepack.py verify staging/bundle --revision "$GITHUB_SHA"
+          python3 tools/package_fixtures.py staging/bundle staging/compiled native-checked --native-status pending --workflow-run "$GITHUB_RUN_ID"
+          python3 tools/native_evidence.py prepare staging/bundle staging/compiled "$SMOKEPACK_PLAN"
+          mkdir -p overhauled/rust/tests stovecoil/crates/stovecoil-core/tests
+          cp tools/smokepack_overhauled.rs overhauled/rust/tests/smokepack_native.rs
+          cp tools/smokepack_stovecoil.rs stovecoil/crates/stovecoil-core/tests/smokepack_native.rs
+          cargo test --locked --manifest-path overhauled/rust/Cargo.toml --test smokepack_native -- --nocapture
+          cargo generate-lockfile --manifest-path stovecoil/Cargo.toml
+          cargo test --locked --manifest-path stovecoil/Cargo.toml -p stovecoil-core --test smokepack_native -- --nocapture
+          cp stovecoil/Cargo.lock stovecoil-Cargo.lock
+          python3 tools/native_evidence.py report staging/bundle staging/compiled native-ecosystem-report.json --stovecoil-lock stovecoil-Cargo.lock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smokepack-native-ecosystem
+          path: |
+            native-ecosystem-report.json
+            stovecoil-Cargo.lock
+          if-no-files-found: error
+          retention-days: 14
+
   archive:
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.evaluate.result == 'success'
-    needs: [evaluate, native_shf, host_platforms]
+    needs: [evaluate, native_shf, host_platforms, native_ecosystem]
     permissions:
       contents: write
       id-token: write
@@ -196,11 +289,17 @@ jobs:
           pattern: smokepack-platform-*
           path: platforms
           merge-multiple: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.native_ecosystem.result == 'success'
+        with:
+          name: smokepack-native-ecosystem
+          path: ecosystem
       - name: Verify fixture evidence without executing downloaded modules
         shell: bash
         env:
           NATIVE_RESULT: ${{ needs.native_shf.result }}
           PLATFORM_RESULT: ${{ needs.host_platforms.result }}
+          ECOSYSTEM_RESULT: ${{ needs.native_ecosystem.result }}
         run: |
           set -euo pipefail
           day="$(python3 code/smokepack.py verify staging/bundle --revision "$GITHUB_SHA")"
@@ -220,6 +319,14 @@ jobs:
             cancelled) args+=(--platform-status cancelled) ;;
             abandoned) args+=(--platform-status abandoned) ;;
             skipped) args+=(--platform-status skipped) ;;
+            *) exit 1 ;;
+          esac
+          case "$ECOSYSTEM_RESULT" in
+            success) args+=(--ecosystem-status passed --ecosystem-report ecosystem/native-ecosystem-report.json) ;;
+            failure) args+=(--ecosystem-status failed) ;;
+            cancelled) args+=(--ecosystem-status cancelled) ;;
+            abandoned) args+=(--ecosystem-status abandoned) ;;
+            skipped) args+=(--ecosystem-status skipped) ;;
             *) exit 1 ;;
           esac
           python3 code/tools/package_fixtures.py staging/bundle staging/compiled packaged --native-status "$native_status" --workflow-run "$GITHUB_RUN_ID" "${args[@]}"
@@ -278,7 +385,11 @@ jobs:
             if [[ -f ../packaged/shf-execution-report.json ]]; then
               cp ../packaged/shf-execution-report.json "$attestation/"
             fi
-            ( cd "$attestation" && sha256sum *.json > sha256.txt )
+            if [[ -f ../packaged/native-ecosystem-report.json ]]; then
+              cp ../packaged/native-ecosystem-report.json ../packaged/stovecoil-Cargo.lock "$attestation/"
+            fi
+            ( cd "$attestation" && sha256sum *.json > sha256.txt
+              if [[ -f stovecoil-Cargo.lock ]]; then sha256sum stovecoil-Cargo.lock >> sha256.txt; fi )
             git add -- "$attestation"
           fi
           if git diff --cached --quiet; then

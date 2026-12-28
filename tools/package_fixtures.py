@@ -32,9 +32,11 @@ def encoded(data):
     return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
 
 
-def package(bundle, compiled, native, output, native_status, workflow_run, platform_status="not-run", platform_dir=None):
+def package(bundle, compiled, native, output, native_status, workflow_run, platform_status="not-run", platform_dir=None,
+            ecosystem_status="not-run", ecosystem_report=None):
     need(native_status in ("pending", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown native status")
     need(platform_status in ("not-run", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown platform status")
+    need(ecosystem_status in ("not-run", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown ecosystem status")
     source = load(bundle / "report.json")
     names = names_for(source)
     manifest = load(bundle / "manifest.json")
@@ -49,7 +51,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
     if native_status == "passed":
         need(native is not None, "native report required")
         shf = load(native)
-        need(shf["result"] == "passed" and shf["runtime"] == "YuKKi-OS Security Hypercompiler Fabric"
+        need(shf["schema"] == 2 and shf["result"] == "passed" and shf["runtime"] == "YuKKi-OS Security Hypercompiler Fabric"
              and shf["runtime_revision"] == "a0483f61f71d86e5b5da58c771e4b99cce834769"
              and shf["fixture_date"] == source["date"] and shf["archive_manifest_sha256"] == digest,
              "native identity mismatch")
@@ -101,6 +103,8 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
                  and result["workaround_passed"] == result["vector_count"] == len(vectors)
                  and result["failed_probe_preserved_baseline"] is True and result["signed_activation"] is True
                  and result["replay_rejected"] is True and result["active_generation"] == 2, "native activation checks")
+            need(result["reopen_verified"] is True and result["signed_restoration_verified"] is True
+                 and result["restoration_generation"] == 3, "native restoration checks")
         details.append({"fixture_id": name, "domain": DOMAIN[name], "baseline_passed": baseline_pass,
                         "workaround_passed": len(vectors), "vectors": len(vectors), "artifacts": c["compiled"]})
     files["compile-report.json"] = encoded(compile_report)
@@ -125,6 +129,21 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
         "fixtures": details,
         "note": "Completion means synthetic candidate production and host-WASM regression evaluation; never authorizes a real product patch."
     }
+    if shf:
+        completion["native_shf_restoration_verified"] = True
+    completion["native_ecosystem_status"] = ecosystem_status
+    if ecosystem_status == "passed":
+        need(ecosystem_report is not None, "native ecosystem evidence required")
+        from native_evidence import expected_report
+        ecosystem = load(ecosystem_report)
+        lock = ecosystem_report.parent / "stovecoil-Cargo.lock"
+        need(lock.is_file() and not lock.is_symlink() and 0 < lock.stat().st_size <= MAX_JSON, "missing native resolved lock")
+        lock_bytes = lock.read_bytes()
+        need(kev.encode(ecosystem) == kev.encode(expected_report(bundle, compiled, sha(lock_bytes))), "native ecosystem identity mismatch")
+        files["native-ecosystem-report.json"] = encoded(ecosystem)
+        files["stovecoil-Cargo.lock"] = lock_bytes
+    else:
+        need(ecosystem_report is None, "unexpected native ecosystem evidence")
     platforms = {"ubuntu-latest": "Linux", "windows-latest": "Windows", "macos-latest": "Darwin"}
     platform_reports = {}
     if platform_status == "passed":
@@ -222,10 +241,12 @@ def main():
     p.add_argument("--workflow-run", required=True)
     p.add_argument("--platform-status", choices=["not-run", "passed", "failed", "cancelled", "abandoned", "skipped"], default="not-run")
     p.add_argument("--platform-dir", type=Path)
+    p.add_argument("--ecosystem-status", choices=["not-run", "passed", "failed", "cancelled", "abandoned", "skipped"], default="not-run")
+    p.add_argument("--ecosystem-report", type=Path)
     a = p.parse_args()
     if not a.workflow_run.isdecimal() or not 1 <= len(a.workflow_run) <= 24:
         raise ValueError("invalid workflow run identifier")
-    package(a.bundle, a.compiled, a.native_report, a.output, a.native_status, a.workflow_run, a.platform_status, a.platform_dir)
+    package(a.bundle, a.compiled, a.native_report, a.output, a.native_status, a.workflow_run, a.platform_status, a.platform_dir, a.ecosystem_status, a.ecosystem_report)
 
 
 if __name__ == "__main__":

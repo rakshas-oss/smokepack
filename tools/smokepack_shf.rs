@@ -124,6 +124,40 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
             evidence["workaround_actual"] = json!(observed != 0);
         }
         assert!(matches!(slot.apply(request(expected)), Err(PatchError::Stale)));
+        // Independently reopen the trusted candidate and restore the original toy
+        // artifact using a new, signed generation rather than replaying old metadata.
+        let mut recovery = PatchSlot::open("smokepack-ephemeral", name, &replacement, revision).unwrap();
+        assert_eq!(recovery.run(0, &probe, Arc::clone(&handler)).unwrap(), expected);
+        let restore = PatchManifest {
+            schema: PATCH_SCHEMA,
+            target: "smokepack-ephemeral".into(),
+            component: name.into(),
+            advisory: "synthetic-restoration-only".into(),
+            generation: 3,
+            base_sha256: revision.sha256,
+            replacement_sha256: baseline_revision.sha256,
+            issued_at: 1,
+            expires_at: 3600,
+        };
+        let restore_json = serde_json::to_vec(&restore).unwrap();
+        let mut restore_signed = PATCH_SIGNATURE_DOMAIN.to_vec();
+        restore_signed.extend_from_slice(&restore_json);
+        let restore_signature: [u8; 64] = key.sign(&restore_signed).as_ref().try_into().unwrap();
+        let restore_authority = PinnedPatchAuthority::new(public_key, patch_digest(&restore_signed));
+        let restored = recovery.apply(PatchRequest {
+            manifest_json: &restore_json,
+            signature: &restore_signature,
+            artifact: &baseline,
+            authority: &restore_authority,
+            now: 3,
+            probe: PatchProbe { tensor: &probe, expected_status: status(probe_row, "archived_baseline") },
+        }).unwrap();
+        assert_eq!(restored.generation, 3);
+        assert_eq!(restored.sha256, baseline_revision.sha256);
+        for row in vectors {
+            assert_eq!(recovery.run(0, &tensor(row), Arc::clone(&handler)).unwrap(), status(row, "archived_baseline"));
+        }
+        assert!(matches!(recovery.apply(request(expected)), Err(PatchError::Stale)));
         println!("{name}: baseline {baseline_pass}/{}, candidate {}/{}; rollback-on-failed-probe and replay fencing verified",
                  vectors.len(), vectors.len(), vectors.len());
         results.push(json!({
@@ -132,11 +166,12 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
             "baseline_passed": baseline_pass, "workaround_passed": vectors.len(),
             "vector_count": vectors.len(), "vectors": rows,
             "failed_probe_preserved_baseline": true, "signed_activation": true,
-            "replay_rejected": true, "active_generation": revision.generation
+            "replay_rejected": true, "active_generation": revision.generation,
+            "reopen_verified": true, "signed_restoration_verified": true, "restoration_generation": restored.generation
         }));
     }
     fs::write(output, serde_json::to_string_pretty(&json!({
-        "schema": 1, "result": "passed", "runtime": "YuKKi-OS Security Hypercompiler Fabric",
+        "schema": 2, "result": "passed", "runtime": "YuKKi-OS Security Hypercompiler Fabric",
         "runtime_release": "v6.34.0", "runtime_revision": "a0483f61f71d86e5b5da58c771e4b99cce834769",
         "fixture_date": compiled["fixture_date"],
         "archive_manifest_sha256": compiled["archive_manifest_sha256"],
