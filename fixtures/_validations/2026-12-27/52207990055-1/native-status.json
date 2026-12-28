@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "scope": "synthetic-fixture-only",
+  "fixture_date": "2026-12-27",
+  "source_manifest_sha256": "537d3bb87d3ba986e547d9e0caf620374951e4fe664e19dc453b64ab77b55c5a",
+  "native_shf_status": "failed",
+  "failed_stage": "Rust integration-test compilation",
+  "failure": "E0308: mismatched PKCS#8 document type; native activation and vector execution were not reached.",
+  "workflow_run": "52207990055",
+  "workflow_url": "https://github.com/rakshas-oss/smokepack/actions/runs/52207990055",
+  "harness_correction_revision": "5281e7758e6685a617605e53bf9811e044ada696",
+  "fixture_production_status": "completed",
+  "host_wasm_status": "passed"
+}
