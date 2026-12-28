@@ -65,8 +65,11 @@ def summary(report):
         f"| Host WebAssembly (WASM) execution | {status(report['host_wasm_status'])} |",
         f"| Independent Linux, macOS and Windows replay | {status(report.get('platform_matrix_status'))} |",
         f"| Native YuKKi-OS SHF validation (Linux) | {status(report['native_shf_status'])} |",
+        f"| Native Overhauled and Stovecoil conformance | {status(report.get('native_ecosystem_status'))} |",
         f"| Advisory collection | {status(report['source_status'])} |",
     ]
+    if report.get("native_shf_restoration_verified") is True:
+        out.append("| Signed synthetic restoration and reopen | Passed |")
     coverage = report.get("coverage", {})
     if "sources" in coverage:
         feeds = coverage["sources"]
@@ -107,6 +110,8 @@ def package_readme(report, sources, has_critical):
         count = item["vectors"]
         out.append(f"| {DOMAINS[item['domain']]} | [{name}]({name}/README.md) | "
                    f"{PURPOSES[name]} | {item['baseline_passed']}/{count} | {item['workaround_passed']}/{count} |")
+    if report.get("native_ecosystem_status") == "passed":
+        out += ["", "[Native Overhauled / Stovecoil evidence](native-ecosystem-report.json)"]
     if sources:
         out += ["", "## Advisory source availability", "",
                 "Counts are bounded records retained in this run, not the total published by each source. "
