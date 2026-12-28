@@ -1,13 +1,13 @@
 # Smokepack technical reference
 
-[Return to the project overview](../README.md)
+[Home](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md) · [Native ecosystem](native-ecosystem.md)
 
 A public, reproducible archive of **synthetic defensive regression fixtures** and simulated workaround evaluation. It is not a vulnerability scanner, exploit corpus, vendor patch feed, or production patch installer.
 
 - [Daily archive](https://github.com/rakshas-oss/smokepack/tree/archive/daily)
 - [GitHub Actions runs](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml)
 
-## Daily pipeline
+## Scheduled pipeline and validation
 
 GitHub Actions runs at **03:17, 09:17, 15:17 and 21:17 America/Toronto** every day (every six local-clock hours), on manual dispatch, and after a push to the default branch that changes the generator or workflow. GitHub may delay scheduled runs.
 
@@ -16,7 +16,7 @@ GitHub Actions runs at **03:17, 09:17, 15:17 and 21:17 America/Toronto** every d
 3. Evaluate the faulty baseline and candidate against benign positive controls and negative regression vectors. A baseline must demonstrate the expected regression, and a candidate must pass every vector.
 4. Reconstruct and verify the archive against the trusted fixture catalog and SHA-256 manifest. Publish an immutable-by-workflow daily directory to the separate `archive` branch. A rerun never overwrites an existing date; the archive navigation pages are refreshed independently, and each run also retains a downloadable Actions artifact for 14 days.
 
-The publication job uses a repository-scoped, short-lived GitHub Actions token. Evaluation has read-only permissions. Pull requests run offline tests only. The native SHF job reads a pinned public YuKKi-OS release; no other repository is modified, no production credentials are used and no live targets are assessed.
+The publication job uses a repository-scoped, short-lived GitHub Actions token. Evaluation has read-only permissions. Pull requests use invented advisory data for offline tests and host-WASM execution, then run the pinned native checks. The independent three-platform host matrix and archive publication run on the main branch, not pull requests. Native jobs read pinned public Overhauled, Stovecoil and YuKKi-OS sources; no upstream repository is modified. No production credentials or live target assessment are involved. See [native ecosystem validation](native-ecosystem.md).
 
 ## Public advisory sources
 
@@ -35,9 +35,16 @@ The publication job uses a repository-scoped, short-lived GitHub Actions token. 
 | Rust ecosystem | [RustSec](https://rustsec.org/advisories/) | Official public advisory index |
 | United Kingdom | [NCSC](https://www.ncsc.gov.uk/information/rss-feeds) | Official guidance RSS |
 
-This is a fifteen-query multinational and ecosystem collection, not exhaustive world coverage. NVD and GitHub samples (including dedicated critical queries) are capped at one page of 30 records, then six selected records. Unknown classifications and dates are explicit. RustSec is sampled from its public index in listing order. The fixture-context sample is bounded to six unique records per source; the separate complete KEV ledger retains all verified records. For samples, where dates are absent, selection uses source listing order (Australia, Canadian fallback) or deterministic URL ordering (CERT-EU) rather than claiming a date. CISA KEV entries are known-exploitation catalog additions, not necessarily newly released patches. JPCERT and NCSC include guidance and other updates, not exclusively patch notices. Entries are not downloaded again from their advisory links. Each source's availability and digest are recorded; the fixture evaluation remains independent even if sources fail. `partial_sources` and `no_sources` are explicit and never imply a successful feed fetch.
+### Collection limits
 
-## Archive layout
+- **15 queries, not exhaustive global coverage.** NVD and GitHub samples (including dedicated critical queries) are capped at one page of 30 records; six selected records per query are retained.
+- **Complete validated KEV:** the separate catalog retains every verified record, while its fixture-context sample remains six records.
+- **Unknown dates stay unknown.** RustSec uses listing order; Australia and the Canadian fallback use listing order when dates are absent; CERT-EU uses deterministic URL ordering.
+- **Advisories are not necessarily patches.** KEV entries are known-exploitation catalog additions; Japan and UK feeds also include general security guidance.
+- **No link following.** The collector records selected metadata and source digests, and does not download advisory attachments or descriptions.
+- **Availability is explicit.** `partial_sources` and `no_sources` never imply successful collection; tests still run independently.
+
+## Archive layout and evidence
 
 ```text
 archive:daily/YYYY-MM-DD/
@@ -52,9 +59,24 @@ archive:daily/YYYY-MM-DD/
     label-consistency/
     generation-order/
     value-range/
+    ... (all 16 reviewed fixtures in current runs)
+  kev-ledger.json           # When complete KEV data is available
+  kev-risk-report.json
+  critical-feed-report.json
 ```
 
 The manifest covers each other file. The report identifies the generator revision, local archive date, source availability and synthetic evaluation result. Per-vector evidence includes expected, baseline and candidate results. No archived program is executed by the verifier, and no generated workaround is automatically applied to external software.
+
+The readable completed packages are separate from the source bundles:
+
+| Archive path | Contents |
+| --- | --- |
+| `daily/YYYY-MM-DD/` | First verified source bundle for the local date. |
+| `fixtures/YYYY-MM-DD/` | First completed package for the date (compiled examples, reports and manifest). |
+| `fixtures/_runs/YYYY-MM-DD/RUN-ATTEMPT/` | Each additional same-day completed package. |
+| `fixtures/_validations/YYYY-MM-DD/RUN-ATTEMPT/` | Per-run native/platform validation summary and available native reports. |
+| `kev/_runs/YYYY-MM-DD/RUN-ATTEMPT/` | KEV snapshot changes, when recorded. |
+| `LATEST.md` / `kev/LATEST.json` | Navigation pointers, not rewrites of prior evidence. |
 
 ## Local evaluation
 
@@ -66,7 +88,7 @@ python3 smokepack.py build bundle --revision local-test
 python3 smokepack.py verify bundle --revision local-test
 ```
 
-Only the build command reads public feeds. Tests use invented data, do not contact networks, and verify that altered or extra files are rejected. The verifier regenerates trusted fixture outputs; it validates provenance structure and stored data integrity, not authenticity of historical upstream advisory contents. Git history and source-response digests are provenance aids, not digital signatures.
+Only the build command reads public feeds. Tests use invented data, do not contact networks, and verify that altered or extra files are rejected. The verifier reconstructs fixture outputs; it validates provenance structure and stored data integrity, not authenticity of historical upstream advisory contents. Git history and source-response digests are provenance aids, not digital signatures. For the remaining compile, replay and packaging commands, see the [quick start](user-guide.md#3-run-smokepack-locally).
 
 ## Publication boundary
 
@@ -76,9 +98,20 @@ Smokepack contains intentionally small, synthetic pedagogical examples only. A p
 
 The [initial hypercompile workflow](https://github.com/rakshas-oss/smokepack/actions/workflows/hypercompile.yml) checks out the exact first archive and generator revisions, verifies the manifest and compiles the four reviewed toy predicates into eight bounded host-WASM modules. The local Node.js WebAssembly check and the separately pinned YuKKi-OS v6.34.0 Security Hypercompiler Fabric test exercise all 15 vectors. The latter uses ephemeral test-only Ed25519 authorization, checks failed-probe preservation and replay fencing, and never activates a production slot. The compiled evidence is a run artifact; the original daily archive is unchanged. This narrow fixture compiler is not a general Python compiler or an automated product patch generator.
 
-## Automated completed fixture archive
+## Completed fixture archive
 
-Every scheduled run compiles sixteen reviewed toy fixtures to thirty-two host-WASM binaries and executes their regression vectors in Node.js. The host matrix also independently recompiles and tests on Linux, Windows, and macOS; a separate Linux SHF job uses the pinned runtime. A separate read-only job checks signed ephemeral activation, failed-probe preservation, and replay fencing through pinned YuKKi-OS v6.34.0 SHF. The publication job reconstructs the toy bytecode, verifies evidence and appends `archive:fixtures/YYYY-MM-DD/` with named fixture directories, both source and WASM variants, diffs, vectors, completion and integrity manifests. The initial [completed fixture set](https://github.com/rakshas-oss/smokepack/tree/archive/fixtures/2026-12-27) has been archived. A source collection failure does not manufacture advisory evidence. A native SHF or platform failure, cancellation or abandonment is recorded separately and never marks native validation as passed; verified local synthetic patch production can still be archived. Each run's native validation attestation is separately appended under `fixtures/_validations/YYYY-MM-DD/RUN-ATTEMPT/`, with the exact source-manifest digest to distinguish reruns. Existing date directories are not overwritten. Same-day reruns are retained as complete packages under `fixtures/_runs/YYYY-MM-DD/RUN-ATTEMPT/`. Toy fixture completion never means a real production patch is approved or deployed. The catalog contains reviewed fixed templates with adaptive selection of extra toy vectors, not real advisory-to-patch synthesis.
+Current scheduled runs compile 16 reviewed toy fixtures into 32 host-WASM binaries and execute their regression vectors in Node.js.
+
+| Validation | What runs |
+| --- | --- |
+| Host WASM | Node.js executes the reviewed examples. |
+| Platform replay | Linux, Windows and macOS independently recompile and replay the examples. |
+| Native SHF (Linux) | Pinned YuKKi-OS tests signed activation, failure-preservation, replay rejection, independent reopening and signed restoration. |
+| Native ecosystem (Linux) | Pinned Overhauled checks bounded admission and logical lanes; pinned Stovecoil checks exact-CVE intelligence and local scope. |
+
+The publication job reconstructs the toy bytecode and verifies evidence before appending the completed package. The initial [completed fixture set](https://github.com/rakshas-oss/smokepack/tree/archive/fixtures/2026-12-27) preserves its historical four-fixture results.
+
+Native SHF, platform and ecosystem failure, cancellation, abandonment or skipping are recorded separately; verified host synthetic results can still be archived. Each native validation record identifies its source-manifest digest to distinguish reruns. Existing date directories remain unchanged. A passing fixture does not authorize a real production change.
 
 ## Measurable coverage matrix (schema 2)
 
@@ -115,6 +148,30 @@ The official CISA [KEV mirror](https://github.com/cisagov/kev-data) and its [pub
 - The manifest provides content integrity; a pinned GitHub Actions attestation signs the verified package manifest's build provenance before publication. Verify locally with `gh attestation verify manifest.json --repo rakshas-oss/smokepack` (from the package directory). This attests to the workflow artifact, **not** the authenticity of upstream advisory data, CISA approval, actual remediation or immutable Git hosting.
 
 KEV-aware topic selection is limited to the newest six KEV records and exact matches from the bounded other source samples. All 16 fixed toy fixtures still run, at most one additional prewritten vector per selected fixture; there is no code generation from publisher instructions. This implements local review prioritization, not CISA SSVC scoring or a BOD 26-04 compliance determination. The CISA feed does not confer authority to act on systems.
+
+## Verify a completed package
+
+Check the package against its build provenance with the GitHub CLI (from the completed package directory):
+
+```sh
+gh attestation verify manifest.json --repo rakshas-oss/smokepack
+```
+
+The attestation is about the workflow-produced manifest. It is not a vendor signature, an endorsement by CISA, proof of phase completion beyond the recorded evidence, or an independently verified upstream advisory snapshot. Guidance also checks file hashes and reconstructs the source manifest; it does not execute archived code. Use the recorded generator revision for historical formats.
+
+## Local source-code review
+
+The [source review command](user-guide.md#5-review-source-code-for-a-cve) accepts a verified archive, CVE identifier, local source root, explicit relative paths, and optionally a separate reference root. It reads only selected UTF-8 text files, at most 16 files of 128 KiB and 4,096 lines each per tree. Symlink paths, traversal, binaries and oversized files fail closed.
+
+For each file it reports content hashes, counts and literal CVE mention line numbers. Optional reference comparison reports byte equality and line-change ranges (up to 64 reported ranges), not source excerpts or executable diffs. The reference's origin and affected/fixed versions remain operator-verified. Neither a matching source file nor a missing CVE mention determines applicability. Without explicit LLM opt-in, this command performs no network requests, build, target execution, automatic patching or source upload. See the optional external review below.
+
+## Optional AI-assisted review
+
+The [OpenAI-assisted review](user-guide.md#6-optional-openai-assisted-review) uses the official Python SDK with a fixed OpenAI API endpoint and an explicitly selected model. It requests schema-constrained structured output without response storage and does not supply tools or execute returned text. Local checks enforce the expected fields, bounded response size and supplied file IDs. Schema validation is not semantic validation of a finding.
+
+The advisory-only and metadata modes omit source text, paths and file hashes. Source mode requires separate explicit permission and sends only operator-selected UTF-8 text captured during the verified local review. The source text cap is 64 KiB, full input cap 128 KiB, response text cap 32 KiB, and model output limit 5,000 tokens. The SDK uses a 90-second HTTP timeout with no automatic retries; the public workflow is unchanged. Provider errors are summarized without printing credentials or response bodies. No API key is stored by the repository.
+
+Model output is advisory evidence for human review, never a change instruction, proof of applicability, product-specific exploit, or verified remediation. External API processing is opt-in; verify disclosure approval and provider data controls.
 
 ## Local SBOM and VEX context
 

@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kev_ledger as kev
 import smokepack
 from fixture_catalog import DESCRIPTIONS, NAMES
+from tools.source_review import review
+from tools.llm_review import analyze, ReviewUnavailable
 
 
 def read_file(root, name, limit=smokepack.MAX_FILE):
@@ -116,9 +118,42 @@ def main():
     r = sub.add_parser("remediation")
     r.add_argument("archive", type=Path)
     r.add_argument("--cve", required=True)
+    source = sub.add_parser("source-review", help="Review selected local source against a CVE and optional fixed reference")
+    source.add_argument("archive", type=Path)
+    source.add_argument("--cve", required=True)
+    source.add_argument("--source-root", type=Path, required=True)
+    source.add_argument("--reference-root", type=Path)
+    source.add_argument("--file", action="append", required=True, dest="files", help="Exact relative source path (repeat up to 16 times)")
+    r.add_argument("--llm", choices=["metadata"], help="Opt into external OpenAI advisory review")
+    r.add_argument("--model", help="OpenAI model (or set OPENAI_MODEL)")
+    source.add_argument("--llm", choices=["metadata", "source"], help="Opt into external OpenAI review")
+    source.add_argument("--model", help="OpenAI model (or set OPENAI_MODEL)")
+    source.add_argument("--allow-source-upload", action="store_true", help="Explicitly permit selected source text to be sent to OpenAI")
     args = parser.parse_args()
+    llm = getattr(args, "llm", None)
+    allow_upload = getattr(args, "allow_source_upload", False)
+    if llm == "source" and not allow_upload:
+        parser.error("--llm source requires --allow-source-upload")
+    if allow_upload and llm != "source":
+        parser.error("--allow-source-upload is only valid with --llm source")
+    if getattr(args, "model", None) and not llm:
+        parser.error("--model requires --llm")
     try:
-        result = demo(args.archive, args.fixture) if args.mode == "demo" else remediation(args.archive, args.cve)
+        if args.mode == "demo":
+            result = demo(args.archive, args.fixture)
+        else:
+            result = remediation(args.archive, args.cve)
+            captured = {} if llm == "source" else None
+            if args.mode == "source-review":
+                result = review(result, args.source_root, args.files, args.reference_root, capture=captured)
+            if llm:
+                try:
+                    result["llm_review"] = analyze(result, llm, args.model, captured, allow_upload)
+                except ReviewUnavailable as exc:
+                    result["llm_review"] = {"status": "unavailable", "provider": "OpenAI",
+                                            "mode": llm, "reason": str(exc)}
+                    print(json.dumps(result, indent=2, ensure_ascii=True))
+                    parser.exit(1)
         print(json.dumps(result, indent=2, ensure_ascii=True))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         parser.exit(1, f"Guidance unavailable: {exc}\n")
