@@ -39,7 +39,8 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
     let fixtures = compiled["fixtures"].as_array().unwrap();
     assert_eq!(fixtures.len(), 4);
     let rng = SystemRandom::new();
-    let key = Ed25519KeyPair::from_pkcs8(&Ed25519KeyPair::generate_pkcs8(&rng).unwrap()).unwrap();
+    let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
+    let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
     let public_key: [u8; 32] = key.public_key().as_ref().try_into().unwrap();
     let handler: XpuHandler = Arc::new(|_, _| -1);
     let mut results = Vec::new();

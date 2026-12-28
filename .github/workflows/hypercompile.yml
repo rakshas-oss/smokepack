@@ -2,13 +2,6 @@ name: Hypercompile first Smokepack fixture set
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - tools/compile_fixtures.py
-      - tools/execute_fixtures.mjs
-      - tools/smokepack_shf.rs
-      - .github/workflows/hypercompile.yml
 
 permissions:
   contents: read
