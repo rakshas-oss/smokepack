@@ -1,0 +1,2 @@
+def evaluate(claim, owner, count):
+    return count >= 0

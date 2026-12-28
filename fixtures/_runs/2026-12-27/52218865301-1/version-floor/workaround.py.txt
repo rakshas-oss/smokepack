@@ -1,0 +1,2 @@
+def evaluate(version, minimum, maximum):
+    return minimum <= version <= maximum

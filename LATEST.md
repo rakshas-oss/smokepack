@@ -1,10 +1,10 @@
 # Latest archived Smokepack run
 
-**Archive date:** 2026-12-27 · [Actions run 52213335135](https://github.com/rakshas-oss/smokepack/actions/runs/52213335135)
+**Archive date:** 2026-12-27 · [Actions run 52218865301](https://github.com/rakshas-oss/smokepack/actions/runs/52218865301)
 
-**[Open the completed fixture package](fixtures/_runs/2026-12-27/52213335135-1/README.md)**
+**[Open the completed fixture package](fixtures/_runs/2026-12-27/52218865301-1/README.md)**
 
-[Completion evidence](fixtures/_runs/2026-12-27/52213335135-1/completion.json) · [Integrity manifest](fixtures/_runs/2026-12-27/52213335135-1/manifest.json) · [Coverage report](fixtures/_runs/2026-12-27/52213335135-1/coverage.json) · [Critical advisory report](fixtures/_runs/2026-12-27/52213335135-1/critical-feed-report.json)
+[Completion evidence](fixtures/_runs/2026-12-27/52218865301-1/completion.json) · [Integrity manifest](fixtures/_runs/2026-12-27/52218865301-1/manifest.json) · [Coverage report](fixtures/_runs/2026-12-27/52218865301-1/coverage.json) · [Critical advisory report](fixtures/_runs/2026-12-27/52218865301-1/critical-feed-report.json)
 
 | Measure | Result |
 | --- | --- |
