@@ -1,0 +1,67 @@
+name: Hypercompile first Smokepack fixture set
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/compile_fixtures.py
+      - tools/execute_fixtures.mjs
+      - tools/smokepack_shf.rs
+      - .github/workflows/hypercompile.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smokepack-initial-hypercompile
+  cancel-in-progress: false
+
+jobs:
+  shf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: b02ad9538f0d108593d1f0805953a32bb321c136
+          path: archive
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 90801b80988b9c08871577492470976ef8b080d1
+          path: generator
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rakshas-oss/YuKKi-OS
+          ref: a0483f61f71d86e5b5da58c771e4b99cce834769
+          path: yukki
+          persist-credentials: false
+      - name: Verify pinned fixture bundle and compile eight host-WASM modules
+        run: |
+          python3 generator/smokepack.py verify archive/daily/2026-12-27 --revision 90801b80988b9c08871577492470976ef8b080d1
+          python3 code/tools/compile_fixtures.py archive/daily/2026-12-27 compiled
+          node code/tools/execute_fixtures.mjs compiled
+      - name: Execute signed local-only activation through YuKKi-OS SHF
+        env:
+          SMOKEPACK_INPUT: ${{ github.workspace }}/compiled
+          SMOKEPACK_REPORT: ${{ github.workspace }}/compiled/shf-execution-report.json
+          CARGO_BUILD_JOBS: '2'
+        run: |
+          set -euo pipefail
+          cp code/tools/smokepack_shf.rs yukki/tests/smokepack_shf.rs
+          cd yukki
+          cargo test --locked --test smokepack_shf -- --nocapture
+          test -s "$SMOKEPACK_REPORT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: initial-hypercompile-evidence
+          path: compiled
+          if-no-files-found: warn
+          retention-days: 14

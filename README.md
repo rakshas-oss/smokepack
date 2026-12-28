@@ -63,3 +63,7 @@ Only the build command reads public feeds. Tests use invented data, do not conta
 ## Publication boundary
 
 Smokepack contains intentionally small, synthetic pedagogical examples only. A passing fixture is evidence of correctness against its listed toy vectors, not proof of remediation of a real vulnerability. Actual patches and mitigation decisions must follow vendor guidance and an independently reviewed production change process.
+
+## Initial fixture hypercompilation
+
+The [initial hypercompile workflow](https://github.com/rakshas-oss/smokepack/actions/workflows/hypercompile.yml) checks out the exact first archive and generator revisions, verifies the manifest and compiles the four reviewed toy predicates into eight bounded host-WASM modules. The local Node.js WebAssembly check and the separately pinned YuKKi-OS v6.34.0 Security Hypercompiler Fabric test exercise all 15 vectors. The latter uses ephemeral test-only Ed25519 authorization, checks failed-probe preservation and replay fencing, and never activates a production slot. The compiled evidence is a run artifact; the original daily archive is unchanged. This narrow fixture compiler is not a general Python compiler or an automated product patch generator.
