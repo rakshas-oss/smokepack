@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(declared, observed, limit):
+-    return observed >= 0 and observed <= limit
++    return observed >= 0 and observed <= limit and declared == observed

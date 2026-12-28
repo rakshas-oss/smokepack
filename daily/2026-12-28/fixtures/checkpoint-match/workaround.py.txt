@@ -1,0 +1,2 @@
+def evaluate(stored, supplied, revision):
+    return revision >= 0 and stored == supplied

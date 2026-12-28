@@ -1,0 +1,2 @@
+def evaluate(declared, observed, limit):
+    return observed >= 0 and observed <= limit
