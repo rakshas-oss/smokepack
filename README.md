@@ -1,72 +1,61 @@
 # Smokepack
 
-**A public archive of daily security-advisory summaries and tested, simulated defensive workarounds.**
+**Public security-advisory intelligence and reproducible defensive testing.**
 
-Smokepack follows public security advisories, prioritizes those rated critical by their publishers, and tests small, reproducible defensive examples. It is intended for developers, researchers and anyone who wants to understand defensive regression testing. It does not scan live systems or create, approve or deploy real vendor patches.
+Smokepack collects public vulnerability advisories, highlights critical issues and known exploitation, and tests small examples of defensive fixes. It helps users understand vulnerabilities, review security updates and independently inspect the evidence.
+
+It does not scan live systems, create product-specific exploits, or install vendor patches.
 
 ## Start here
 
-| I want to… | Go to |
+| What do you want to do? | Where to go |
 | --- | --- |
-| See the most recent completed run | [Latest run and results](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md) |
-| Browse all archived runs and files | [Archive guide](https://github.com/rakshas-oss/smokepack/tree/archive) |
-| See how the current workflow is doing | [GitHub Actions](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml) |
-| Understand the 16 example tests | [Fixture guide](docs/fixture-guide.md) |
-| Explore a synthetic vulnerability or plan vendor-supported production remediation | [User guidance and native ecosystem checks](docs/native-ecosystem.md) |
-| Reproduce or verify the results | [Technical reference](docs/technical-reference.md) |
+| See the latest results | [Latest archived run](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md) |
+| Understand a vulnerability and its correction | [Fixture guide](docs/fixture-guide.md) |
+| Look up a CVE and plan a production patch | [User guide](docs/user-guide.md#2-plan-a-production-security-update) |
+| Review selected source files associated with a CVE | [Local source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) |
+| Run Smokepack yourself | [Quick start](docs/user-guide.md#3-run-smokepack-locally) |
+| See what the other Rakshas-OSS projects contribute | [Native ecosystem](docs/native-ecosystem.md) |
+| Inspect sources, limits and verification | [Technical reference](docs/technical-reference.md) |
+| Track newly added or changed known-exploited vulnerabilities | [CISA KEV change history](https://github.com/rakshas-oss/smokepack/blob/archive/kev/LATEST.json) |
 
-## What happens every six hours?
+## What Smokepack does
 
-1. **Collect** a bounded sample from 15 official advisory queries, including the Canadian Centre for Cyber Security, CISA, NIST NVD, GitHub and international sources. Preserve a complete validated CISA Known Exploited Vulnerabilities (KEV) metadata snapshot separately from the six-record advisory samples.
-2. **Prioritize** published critical severity using explicit ratings or CVSS version 3/4 scores of 9.0–10.0. Unrated items remain unknown. Known exploitation alone does not establish critical severity; the separate KEV risk report prioritizes review using publisher deadlines, ransomware and forensic-triage indicators, and exact CVE cross-source matches.
-3. **Generate** 16 reviewed synthetic defensive fixtures (small example programs and their candidate corrections), with additional predefined tests for relevant broad security categories.
-4. **Validate** each baseline and candidate. Compile both versions into WebAssembly (WASM) and independently replay the tests on Linux, macOS and Windows. A separate Linux job checks test-only signed activation and restoration through the YuKKi-OS Security Hypercompiler Fabric (SHF); another exercises Overhauled admission and Stovecoil intelligence on verified input.
-5. **Archive** the human-readable results, machine-readable evidence, example diffs, test vectors, compiled modules and integrity hashes. Older results are preserved. Complete KEV snapshots and changes between successful snapshots are retained; the verified package manifest receives GitHub build-provenance attestation.
+1. **Collect:** read 15 public advisory queries, including Canada's Cyber Centre, CISA, NIST and international security publishers.
+2. **Prioritize:** separately identify confirmed critical severity and known-exploited vulnerabilities. Preserve the complete validated CISA Known Exploited Vulnerabilities (KEV) catalog when available.
+3. **Demonstrate:** generate 16 small security-rule examples across eight areas. Each compares an intentionally incomplete original with a proposed correction.
+4. **Test:** compile both versions to WebAssembly (WASM) and check their behavior. Independent platform and native-runtime jobs provide additional evidence.
+5. **Archive:** save the results, source metadata, example changes, compiled files and integrity records for review.
 
-Scheduled four times daily at **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**; GitHub may delay scheduled jobs. The workflow also supports manual runs. 
+The pipeline is scheduled four times daily: **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**. GitHub may delay a scheduled run. See [workflow status](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml) or [archive history](https://github.com/rakshas-oss/smokepack/tree/archive).
 
-## How to read the results
+## Three user guidance modes
 
-Open the latest run, then its README. Look for:
+| Mode | What you get |
+| --- | --- |
+| Vulnerability demonstration | A safe, synthetic example showing why an incomplete rule fails and whether the corrected example meets its test expectations. |
+| Production remediation guidance | Archived CVE information, publisher references, remediation deadlines when available, and an operator checklist for a vendor-supported update. |
+| Local source-code review | Inspect explicitly selected local source files and compare them with an optional vendor-fixed reference; mark changed source ranges for authorized review. |
 
-- **Feeds responding:** a failed or unavailable publisher is not counted as responding. A responding feed may have zero matching records.
-- **Critical advisory records and distinct CVEs:** the same vulnerability can appear in several feeds, so these counts can differ. CVE means Common Vulnerabilities and Exposures, a public vulnerability identifier.
-- **Baseline vs. candidate:** the baseline intentionally fails some regression tests; a candidate must pass all listed vectors. This demonstrates only the behavior of the small example.
-- **Execution checks:** host WebAssembly, independent platform replay and native SHF have separate results. A successful local candidate does not imply native validation passed.
-- **Fixture directory:** open the readable description, candidate diff, vectors or compiled modules. A fixture is an illustrative test, not code targeting an actual vulnerability.
+All modes read a verified local bundle or compatible completed package. The source-review mode also reads explicitly selected local source files without uploading or executing them. No mode scans a target, downloads a product patch, or authorizes deployment. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
 
-All 16 fixtures run even if feeds are unavailable. The KEV ledger is complete within the validated source snapshot; other sources remain bounded samples, not comprehensive global advisory coverage. Actual product patches and production decisions require vendor guidance and independent review.
+## How the ecosystem fits together
 
-## Run locally
+| Project | Contribution |
+| --- | --- |
+| [Stovecoil](https://github.com/rakshas-oss/Stovecoil) | Validate vulnerability identifiers, advisory information and evidence provenance (where the information came from). |
+| [Overhauled](https://github.com/rakshas-oss/Overhauled) | Check resource limits, release of reservations and logical workload routing. |
+| [YuKKi-OS](https://github.com/rakshas-oss/YuKKi-OS) | Test signed activation, rejection of stale updates and controlled restoration through the Security Hypercompiler Fabric (SHF). |
+| [Smokepack](https://github.com/rakshas-oss/smokepack) | Collect, demonstrate, verify and archive the results. |
 
-Prerequisites: Python 3.11+ (with timezone data) and Node.js 24+. No additional Python or Node packages are required.
+See [native ecosystem validation](docs/native-ecosystem.md) for exact interfaces, evidence and limitations.
 
-```sh
-python3 -m unittest discover -s tests -v
-python3 smokepack.py build bundle --revision local-test
-python3 smokepack.py verify bundle --revision local-test
-python3 tools/compile_fixtures.py bundle compiled
-node tools/execute_fixtures.mjs compiled
-python3 tools/package_fixtures.py bundle compiled readable-results --native-status pending --workflow-run 0
-```
+## Read the results correctly
 
-The build command fetches public feeds; unit tests use invented offline data. Open `readable-results/README.md` after packaging. Local execution does not claim native SHF or cross-platform validation.
+- An incomplete **baseline** is expected to fail some checks. A **candidate** should pass all its listed tests.
+- A passing example is not proof that a real product is secure or patched.
+- Host, platform, SHF and ecosystem checks have separate statuses. A failed, pending or skipped check is not a pass.
+- Missing feeds are not empty feeds. The complete KEV snapshot is retained only when validated; other sources are bounded samples.
+- Confirm applicability and current vendor instructions before an authorized production change.
 
-## User guidance
-
-```sh
-python3 tools/guidance.py demo readable-results --fixture value-range
-python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000
-```
-
-The first command explains failure cases and corrections in a reviewed toy model; the second uses an actual CVE identifier (replace the invented example) to retrieve archived public advisory context and a production change-control checklist. Neither executes a target or deploys a product patch. See [native ecosystem guidance](docs/native-ecosystem.md) for input verification and limitations.
-
-## CISA KEV intelligence
-
-The latest complete run includes `kev-ledger.json` and `kev-risk-report.json` where the KEV source was available. [KEV change history](https://github.com/rakshas-oss/smokepack/blob/archive/kev/LATEST.json) advances only on a valid non-stale snapshot; an unavailable feed never means that vulnerabilities disappear. This is an intelligence and research archive, not an official CISA compliance assessment or a determination of asset exposure.
-
-Optional local-only CycloneDX/OpenVEX correlation is documented in the [technical reference](docs/technical-reference.md#local-sbom-and-vex-context). Never upload private asset inventories to the public workflow. See the [security policy](SECURITY.md) for responsible reporting.
-
-## Project boundaries
-
-Smokepack contains synthetic examples, public advisory metadata, and evidence of controlled local regression tests. No exploit proofs, live target probing, production credentials, or automatically deployed product patches are included. The separate archive branch preserves historical evidence; only its navigation pages are refreshed.
+Questions about terminology? See the [glossary](docs/glossary.md). For reporting a security issue, see the [security policy](SECURITY.md).

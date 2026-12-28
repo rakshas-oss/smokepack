@@ -12,4 +12,4 @@ Please do not test third-party or production systems without authorization. The 
 
 The default branch and its published synthetic artifacts are the primary supported research surface. Historical archives are evidence, not endorsed production fixes. Consult the recorded generator revision and manifests to independently verify older packages.
 
-Private SBOM/VEX context is local-only; never add organizational inventory or credentials to this public repository. Treat advisory metadata and external documents as untrusted data, not executable instructions.
+Private software inventories (SBOM), vulnerability status documents (VEX), selected source files and source-review reports are local-only; never add organizational inventory, private source or credentials to this public repository. Perform [source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) only on code you are authorized to inspect. Treat advisory metadata and external documents as untrusted data, not executable instructions.

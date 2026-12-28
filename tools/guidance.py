@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kev_ledger as kev
 import smokepack
 from fixture_catalog import DESCRIPTIONS, NAMES
+from tools.source_review import review
 
 
 def read_file(root, name, limit=smokepack.MAX_FILE):
@@ -116,9 +117,20 @@ def main():
     r = sub.add_parser("remediation")
     r.add_argument("archive", type=Path)
     r.add_argument("--cve", required=True)
+    source = sub.add_parser("source-review", help="Review selected local source against a CVE and optional fixed reference")
+    source.add_argument("archive", type=Path)
+    source.add_argument("--cve", required=True)
+    source.add_argument("--source-root", type=Path, required=True)
+    source.add_argument("--reference-root", type=Path)
+    source.add_argument("--file", action="append", required=True, dest="files", help="Exact relative source path (repeat up to 16 times)")
     args = parser.parse_args()
     try:
-        result = demo(args.archive, args.fixture) if args.mode == "demo" else remediation(args.archive, args.cve)
+        if args.mode == "demo":
+            result = demo(args.archive, args.fixture)
+        else:
+            result = remediation(args.archive, args.cve)
+            if args.mode == "source-review":
+                result = review(result, args.source_root, args.files, args.reference_root)
         print(json.dumps(result, indent=2, ensure_ascii=True))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         parser.exit(1, f"Guidance unavailable: {exc}\n")

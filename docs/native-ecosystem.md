@@ -1,39 +1,43 @@
-# Native ecosystem guidance and validation
+# Native ecosystem and user guidance
 
-Smokepack is the public evidence and regression archive of the Rakshas-OSS ecosystem. It uses reviewed toy vulnerability models rather than executable instructions targeting actual products. The two user routes below are intentionally separate.
+[Home](../README.md) · [Step-by-step user guide](user-guide.md) · [Technical reference](technical-reference.md)
+
+Smokepack uses existing Rakshas-OSS components to validate its public evidence and reviewed synthetic examples. It does not combine scanning and live production changes into its public archive workflow.
 
 ## 1. Understand a vulnerability in a local synthetic example
 
-Choose a fixture from the [fixture guide](fixture-guide.md), and point the read-only guidance command at a verified source bundle or a schema-2 completed package from the archive.
-
-```sh
-python3 tools/guidance.py demo readable-results --fixture value-range
-```
-
-The output identifies intentional baseline failures, expected valid-input controls and whether the archived candidate meets the toy expectations. For independently reproduced execution, use the documented host-WASM workflow. No supplied product binaries, network endpoints, or arbitrary target inputs are accepted. A successful toy regression does not establish exploitability or remediation of a real CVE.
+See [explore a synthetic vulnerability](user-guide.md#1-explore-a-synthetic-vulnerability) for the command, inputs and output. This route explains failures and corrections in the reviewed examples. It is not a real-product exploit demonstration.
 
 ## 2. Plan a production remediation
 
-```sh
-python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000
-```
-
-Replace the invented example identifier with the CVE under review. The read-only JSON output contains the archived CISA Known Exploited Vulnerabilities (KEV) publisher record when available: product, vendor, deadline, required action, ransomware and forensic-triage indicators. It also gives exact-CVE sampled publisher references and official KEV/NVD links. Missing catalog data is reported as unavailable; absence from the snapshot is not evidence of safety.
-
-The checklist covers current vendor guidance, applicability, authentic patch or mitigation selection, staging, backup/recovery, approval, post-change verification and evidence. Consult the current vendor advisory, not the toy diff, to select and deploy an approved production update. The archive does not authorize deployment, establish fixed versions, generate product-specific exploit instructions, or apply changes. Keep any actual asset version inventory and change records private.
-
-For downloaded packages, the guidance tool checks the package hashes, reconstructs the source manifest and checks the selected toy vectors. Hash consistency is not publisher authentication: independently verify GitHub build provenance for a trusted archived manifest and compare current publisher guidance. Legacy four-fixture completed packages are not supported by the guidance command.
+See [plan a production security update](user-guide.md#2-plan-a-production-security-update) for the CVE lookup, publisher data and operator checklist. This route supplies guidance only; actual vendor updates require an authorized operator. See [local source-code review](user-guide.md#5-review-source-code-for-a-cve) for bounded comparisons of operator-selected source and an optional vendor-fixed reference.
 
 ## 3. Native validation in CI
 
-| Repository | Reused native implementation | What Smokepack checks |
+Continuous integration (CI) runs checks using the three upstream projects. Their source revisions are pinned rather than silently following the latest version.
+
+| Repository | What it contributes | What a passing check establishes |
 | --- | --- | --- |
-| [Overhauled](https://github.com/rakshas-oss/Overhauled) | Rust `admission::Budget` and `scheduling::select_domain` | Request/retained-byte bounds on every synthetic artifact pair, rejection without leaked reservations, release, preferred logical lane and deterministic fallback. Not a physical NUMA placement or throughput measurement. |
-| [Stovecoil](https://github.com/rakshas-oss/Stovecoil) | Rust `apply_cisa_kev_entry`, `CveRecord` and `AuthorizationScope` | All retained KEV rows preserve identifier, required action, due date and idempotent provenance; mismatches fail. Scope admission is checked with invented local fixture IDs. No network probe or asset assessment. |
-| [YuKKi-OS](https://github.com/rakshas-oss/YuKKi-OS) | Security Hypercompiler Fabric (SHF) `PatchSlot` | Ephemeral signed generation-2 activation, failed-smoke-test preservation, replay rejection, independent candidate reopen and explicit signed generation-3 restoration in a separate toy slot. Actual production rollback requires a safe vendor-supported recovery policy. |
+| [Overhauled](https://github.com/rakshas-oss/Overhauled) | Bounded workload admission and logical lane selection. | Every synthetic artifact pair fits the tested request/retained-byte rules, rejection does not leak reservations, resources are released, and lane fallback is deterministic. |
+| [Stovecoil](https://github.com/rakshas-oss/Stovecoil) | Exact CVE matching, advisory record handling and bounded authorization policy. | Retained KEV records preserve identifier, action, deadline and source without duplicate provenance. Mismatched identifiers are rejected; invented scope identifiers are checked locally. |
+| [YuKKi-OS](https://github.com/rakshas-oss/YuKKi-OS) | Security Hypercompiler Fabric (SHF). | A signed candidate can activate in an ephemeral test slot; a failed smoke test preserves the prior revision, stale updates are rejected, a candidate can reopen, and a separately signed newer generation can restore the original toy artifact. |
 
-The Overhauled and Stovecoil checks run in a distinct Linux job against pinned source revisions, with locked Cargo test commands. Overhauled supplies its committed lockfile; Stovecoil does not, so CI resolves one before testing and archives the resulting lockfile and digest. Dependency resolution may differ between runs. Pull requests use invented offline advisory data. Scheduled or manual main-branch runs consume the verified evaluated fixture bundle; unavailable KEV data still allows the invented native conformance case but does not claim validation of a live snapshot. The isolated native job reports separately from fixture compilation, host replay and SHF. The six-hour cadence is unchanged.
+### Implementation details
 
-A successful job produces `native-ecosystem-report.json` bound to the source manifest digest, upstream revisions, artifact count/size, resolved Stovecoil lockfile digest and KEV digest/count. Packaging validates this binding and records the job status, including failed, cancelled, abandoned or skipped runs. The archive's attested manifest covers the report. A local rendering of the evidence contract alone is not a native test result; trust the CI job and provenance, not a standalone JSON file.
+| Native code | Where used |
+| --- | --- |
+| Overhauled: `admission::Budget`, `scheduling::select_domain` | `tools/smokepack_overhauled.rs` |
+| Stovecoil: `apply_cisa_kev_entry`, `CveRecord`, `AuthorizationScope` | `tools/smokepack_stovecoil.rs` |
+| YuKKi-OS: SHF `PatchSlot` | `tools/smokepack_shf.rs` |
 
-SHF schema-2 reports additionally record the reopen and signed restoration checks; schema-1 historical reports show only their original checks. These tests are not production patch certification, physical accelerator testing or performance benchmarks.
+Overhauled and Stovecoil run together in a distinct Linux native job; YuKKi-OS SHF has another Linux job. Pull requests use invented offline advisory inputs. Scheduled and manual main-branch runs consume the verified evaluated bundle. Missing KEV data permits the invented conformance case but cannot establish validation of a live catalog.
+
+Overhauled supplies a committed Cargo lockfile. Stovecoil resolves dependencies before its locked test command because its pinned source has no committed lockfile. The resulting lockfile and digest are archived; dependency versions may differ between runs.
+
+### Evidence to inspect
+
+- `native-ecosystem-report.json` and `stovecoil-Cargo.lock` are included when the Overhauled/Stovecoil job passes. The report is bound to the source manifest digest, upstream revisions, artifact count/size, resolved lockfile digest and KEV digest/count (when available).
+- `shf-execution-report.json` is included when the YuKKi-OS SHF job passes. Schema 2 adds independent reopen and generation-3 signed restoration, after generation-2 activation. Historical schema-1 reports retain their original checks only.
+- `completion.json` records each job's status separately. Packaging verifies the available evidence against the bundle before the archive manifest receives build-provenance attestation.
+
+A standalone JSON report is not independent assurance that a native test ran; verify the actual workflow and its provenance. No native check establishes physical NUMA placement, hardware accelerator performance, real product exploitability, asset exposure, or production patch certification. A production recovery procedure must follow approved, vendor-supported policy.

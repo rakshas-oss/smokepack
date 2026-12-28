@@ -1,8 +1,14 @@
 # Fixture guide
 
-[Project overview](../README.md) · [Latest archived run](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md)
+[Project overview](../README.md) · [User guide](user-guide.md) · [Latest archived run](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md)
 
-A fixture is a deliberately small example of a defensive rule. Each has a stable directory name, an intentionally incomplete baseline, a corrected candidate and test vectors. A vector specifies inputs and the expected result. The baseline is supposed to fail at least one vector; the candidate must pass them all.
+A fixture is a small, reviewed example of a defensive rule. It lets you see what an incomplete rule gets wrong, and whether a correction meets its expected behavior.
+
+- **Baseline:** the intentionally incomplete version. It should fail at least one test.
+- **Candidate:** the corrected example. It must pass every listed test.
+- **Test vector:** an input plus its expected result.
+
+Open a fixture from the latest completed run to read its results. See [vulnerability demonstration](user-guide.md#1-explore-a-synthetic-vulnerability) to inspect its archived failure cases locally.
 
 | Area | Fixture ID | What the example checks |
 | --- | --- | --- |
@@ -23,12 +29,12 @@ A fixture is a deliberately small example of a defensive rule. Each has a stable
 | Accelerator resources | `resource-budget` | A resource request stays within a budget. |
 | Accelerator resources | `buffer-capacity` | A modeled element range fits its capacity. |
 
-## What to open in a fixture directory
+## Choose a file to inspect
 
 - `README.md`: plain-language summary and test results (newly generated packages).
 - `baseline.py.txt` / `workaround.py.txt`: the two small source examples.
 - `candidate.diff`: what changed between them.
-- `vectors.json`: test inputs and expected, baseline and candidate outputs.
+- `vectors.json`: test inputs and the expected, baseline and candidate results.
 - `baseline.wasm` / `workaround.wasm`: compiled WebAssembly modules from the narrow fixture compiler.
 
 The examples are fixed, reviewed predicates, not models of particular products or individual CVEs. Their scope excludes live networking, actual thread races, physical accelerator behavior, production sandbox enforcement and real vulnerability remediation.
