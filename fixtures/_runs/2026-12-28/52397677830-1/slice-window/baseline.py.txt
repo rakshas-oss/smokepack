@@ -1,0 +1,2 @@
+def evaluate(offset, length, capacity):
+    return offset >= 0 and length >= 0

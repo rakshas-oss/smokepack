@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(incoming, current):
+-    return incoming >= 0
++    return incoming >= 0 and incoming > current
