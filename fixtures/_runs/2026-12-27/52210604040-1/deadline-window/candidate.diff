@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(start, finish, deadline):
+-    return start <= finish
++    return start <= finish and finish <= deadline
