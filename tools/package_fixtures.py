@@ -164,6 +164,16 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
             "limitations": ["Predicate models only: no physical accelerators, live networking, concurrent workload or real sandbox escape testing.",
                             "Source ingestion is a bounded sample, not complete advisory enumeration."]
         }
+        if "critical-feed-report.json" in manifest:
+            raw = (bundle / "critical-feed-report.json").read_bytes()
+            need(sha(raw) == manifest["critical-feed-report.json"], "critical feed report digest mismatch")
+            critical = json.loads(raw)
+            need(critical["date"] == source["date"]
+                 and critical["critical_record_count"] == source["coverage"]["critical_records"]
+                 and critical["distinct_critical_cve_count"] == source["coverage"]["distinct_critical_cves"],
+                 "critical report identity mismatch")
+            files["critical-feed-report.json"] = raw
+            coverage["critical_feed_report"] = "critical-feed-report.json"
         files["coverage.json"] = encoded(coverage)
         completion["coverage"] = coverage
     files["completion.json"] = encoded(completion)

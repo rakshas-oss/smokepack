@@ -67,24 +67,40 @@ def legacy_sources():
 
 def coverage_plan(day, sources):
     counts = {domain: 0 for domain in DOMAINS}
-    unknown = 0
-    observed = 0
-    for item in sources.values():
+    critical_counts = dict(counts)
+    severity_counts = {level: 0 for level in ("none", "low", "medium", "high", "critical", "unknown")}
+    critical_source_counts = {}
+    critical_cves = set()
+    unknown = critical_unknown = observed = 0
+    for source, item in sorted(sources.items()):
+        critical_source_counts[source] = 0
         for record in item.get("records", []):
             observed += 1
             categories = record.get("categories", [])
+            severity = record.get("severity", "unknown")
+            severity_counts[severity] += 1
             if not categories:
                 unknown += 1
             for category in categories:
                 counts[category] += 1
-    # All domains are exercised daily; up to two classified priorities and one
-    # rotating domain get an extra reviewed vector, never advisory-derived code.
-    priority = sorted((d for d in DOMAINS if counts[d]), key=lambda d: (-counts[d], d))[:2]
+            if severity == "critical":
+                critical_source_counts[source] += 1
+                critical_cves.update(record.get("cves", []))
+                if not categories:
+                    critical_unknown += 1
+                for category in categories:
+                    critical_counts[category] += 1
+    # All catalog domains run daily; explicitly critical structured signals
+    # select extra reviewed vectors. Unclassified records never invent a mapping.
+    priority = sorted((d for d in DOMAINS if critical_counts[d]), key=lambda d: (-critical_counts[d], d))
     rotating = DOMAINS[date.fromisoformat(day).toordinal() % len(DOMAINS)]
     enhanced = sorted(set(priority + [rotating]))
-    return {"schema": 1, "domains": list(DOMAINS), "catalog_fixtures": list(NAMES),
+    return {"schema": 2, "domains": list(DOMAINS), "catalog_fixtures": list(NAMES),
             "observed_records": observed, "unclassified_records": unknown,
             "category_counts": counts, "priority_domains": priority,
+            "severity_counts": severity_counts, "critical_records": severity_counts["critical"],
+            "distinct_critical_cves": len(critical_cves), "critical_source_counts": critical_source_counts,
+            "critical_unclassified_records": critical_unknown, "critical_category_counts": critical_counts,
             "rotation_domain": rotating, "enhanced_domains": enhanced,
             "classification_scope": "Broad toy coverage prioritization only; not CVE reproduction or remediation."}
 

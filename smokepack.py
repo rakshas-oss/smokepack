@@ -3,6 +3,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import math
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -34,10 +35,41 @@ SOURCES = {
     "eu-enisa-euvd": ("euvd", "https://euvdservices.enisa.europa.eu/api/lastvulnerabilities", ("euvd.enisa.europa.eu",)),
     "global-nvd": ("nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0", ("nvd.nist.gov",)),
     "global-ghsa": ("ghsa", "https://api.github.com/advisories?type=reviewed&per_page=30&sort=published&direction=desc", ("github.com",)),
+    "global-nvd-critical-v3": ("nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0", ("nvd.nist.gov",)),
+    "global-nvd-critical-v4": ("nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0", ("nvd.nist.gov",)),
+    "global-ghsa-critical": ("ghsa", "https://api.github.com/advisories?type=reviewed&severity=critical&is_withdrawn=false&per_page=30&sort=published&direction=desc", ("github.com",)),
     "rustsec": ("html-rust", "https://rustsec.org/advisories/", ("rustsec.org",)),
     "uk-ncsc": ("xml", "https://www.ncsc.gov.uk/api/1/services/v1/guidance-rss-feed.xml",
                  ("www.ncsc.gov.uk", "ncsc.gov.uk")),
 }
+CRITICAL_SOURCES = {"global-nvd-critical-v3", "global-nvd-critical-v4", "global-ghsa-critical"}
+SEVERITIES = {"none", "low", "medium", "high", "critical", "unknown"}
+
+
+def score_severity(score, version):
+    if (version not in ("3.0", "3.1", "4.0") or type(score) not in (int, float)
+            or not math.isfinite(score) or not 0 <= score <= 10):
+        return "unknown", None
+    label = ("none" if score == 0 else "low" if score < 4 else
+             "medium" if score < 7 else "high" if score < 9 else "critical")
+    return label, score
+
+
+def nvd_severity(cve):
+    valid = []
+    for field, version in (("cvssMetricV40", "4.0"), ("cvssMetricV31", "3.1"), ("cvssMetricV30", "3.0")):
+        for metric in cve.get("metrics", {}).get(field, []):
+            data = metric.get("cvssData", {})
+            if data.get("version") == version:
+                label, score = score_severity(data.get("baseScore"), version)
+                if score is not None:
+                    valid.append((score, version, label))
+    if not valid:
+        return ("unknown", None, "unknown")
+    score, version, label = max(valid)
+    return label, score, "cvss-" + version
+
+
 # Reviewed toy source catalog, not implementations of actual products.
 CASES = {name: (source_pair(name)[0], "return " + item[3], "return " + item[4], item[5])
          for name, item in FIXTURE_CATALOG.items()}
@@ -82,10 +114,12 @@ def safe_link(value, base, hosts):
         return None
 
 
-def record(link, published, ids, categories=None):
+def record(link, published, ids, categories=None, severity=None):
     item = {"url": link, "published": published, "cves": sorted(set(ids))[:12]}
     if categories is not None:
         item["categories"] = sorted(set(categories))
+    if severity is not None:
+        item.update(severity=severity[0], severity_score=severity[1], severity_basis=severity[2])
     return item
 
 
@@ -94,11 +128,16 @@ def source_url(source, day):
     if kind == "nvd":
         stop = date.fromisoformat(day) - timedelta(days=1)
         start = stop - timedelta(days=6)
-        return template + "?" + urlencode({
+        params = {
             "pubStartDate": f"{start.isoformat()}T00:00:00.000",
             "pubEndDate": f"{stop.isoformat()}T23:59:59.999",
             "resultsPerPage": 30, "noRejected": "",
-        })
+        }
+        if source == "global-nvd-critical-v3":
+            params["cvssV3Severity"] = "CRITICAL"
+        elif source == "global-nvd-critical-v4":
+            params["cvssV4Severity"] = "CRITICAL"
+        return template + "?" + urlencode(params)
     return template.format(year=day[:4])
 
 
@@ -124,7 +163,7 @@ def nvd_records(data):
         published = canonical_date(cve.get("published", ""))
         categories = coarse_categories(d.get("value") for w in cve.get("weaknesses", [])
                                        for d in w.get("description", []))
-        result.append(record("https://nvd.nist.gov/vuln/detail/" + ident.upper(), published, [ident.upper()], categories))
+        result.append(record("https://nvd.nist.gov/vuln/detail/" + ident.upper(), published, [ident.upper()], categories, nvd_severity(cve)))
     return result
 
 
@@ -163,7 +202,10 @@ def euvd_records(data):
                 published = datetime.strptime(row.get("datePublished", ""), "%b %d, %Y, %I:%M:%S %p").date().isoformat()
             except (TypeError, ValueError):
                 published = None
-        result.append(record("https://euvd.enisa.europa.eu/vulnerability/" + ident, published, CVE.findall(aliases.upper())))
+        version = row.get("baseScoreVersion")
+        label, score = score_severity(row.get("baseScore"), version)
+        result.append(record("https://euvd.enisa.europa.eu/vulnerability/" + ident, published, CVE.findall(aliases.upper()),
+                             severity=(label, score, "cvss-" + version if score is not None else "unknown")))
     return result
 
 
@@ -179,7 +221,10 @@ def ghsa_records(data):
         cve = row.get("cve_id")
         ids = [cve.upper()] if isinstance(cve, str) and CVE.fullmatch(cve) else []
         categories = coarse_categories(entry.get("cwe_id") for entry in row.get("cwes", []))
-        result.append(record(link, canonical_date(row.get("published_at", "")), ids, categories))
+        label = row.get("severity")
+        label = label if isinstance(label, str) and label in SEVERITIES else "unknown"
+        result.append(record(link, canonical_date(row.get("published_at", "")), ids, categories,
+                             (label, None, "publisher-label" if label != "unknown" else "unknown")))
     return result
 
 
@@ -284,9 +329,11 @@ def parse(source, data, day, fallback=False):
         parser.feed(data.decode("utf-8"))
         parser.close()
         records = parser.records
+    if source in CRITICAL_SOURCES:
+        records = [r for r in records if r.get("severity") == "critical"]
     unique = {encode(r): r for r in records}
     ordered = (list(unique.values()) if kind in ("html-au", "html-ca", "html-rust") else
-               sorted(unique.values(), key=lambda r: (r["published"] or "", r["url"], r["cves"]), reverse=True))
+               sorted(unique.values(), key=lambda r: (r.get("severity") == "critical", r["published"] or "", r["url"], r["cves"]), reverse=True))
     require(bool(ordered) or kind in ("cve-delta", "nvd", "ghsa", "euvd"), "no usable public metadata")
     return ordered[:MAX_RECORDS], len(ordered)
 
@@ -353,6 +400,16 @@ def bundle_files(day, sources, revision):
         "fixtures": list(NAMES), "coverage": plan,
         "note": "Public advisory metadata is context only. Toy diffs are not CVE fixes or production workarounds.",
     })
+    files["critical-feed-report.json"] = encode({
+        "schema": 1, "date": day, "source_status": status,
+        "severity_counts": plan["severity_counts"], "critical_record_count": plan["critical_records"],
+        "distinct_critical_cve_count": plan["distinct_critical_cves"],
+        "critical_source_counts": plan["critical_source_counts"],
+        "critical_priority_domains": plan["priority_domains"],
+        "critical_records": [{"source": source, **r} for source, item in sorted(sources.items())
+                             for r in item.get("records", []) if r.get("severity") == "critical"],
+        "scope": "Bounded public metadata sample; no product-specific patches or CVE reproductions.",
+    })
     files["manifest.json"] = encode({name: sha(data) for name, data in files.items()})
     return files
 
@@ -384,10 +441,24 @@ def validate_sources(sources, day):
                 and len(item["records"]) <= item["record_count"] <= 60000, "source records")
         for rec in item["records"]:
             expected_keys = {"url", "published", "cves"}
-            if source in ("global-nvd", "global-ghsa"):
+            if SOURCES[source][0] in ("nvd", "ghsa"):
                 expected_keys.add("categories")
                 require(isinstance(rec["categories"], list) and rec["categories"] == sorted(set(rec["categories"]))
                         and all(c in DOMAINS for c in rec["categories"]), "classification")
+            kind = SOURCES[source][0]
+            if kind in ("nvd", "ghsa", "euvd"):
+                expected_keys.update(("severity", "severity_score", "severity_basis"))
+                label, score, basis = rec["severity"], rec["severity_score"], rec["severity_basis"]
+                require(label in SEVERITIES, "severity label")
+                if basis == "unknown":
+                    require(label == "unknown" and score is None, "unknown severity")
+                elif kind == "ghsa":
+                    require(basis == "publisher-label" and score is None and label != "unknown", "publisher severity")
+                else:
+                    require(basis in ("cvss-3.0", "cvss-3.1", "cvss-4.0")
+                            and score_severity(score, basis[5:]) == (label, score)
+                            and score is not None, "score severity")
+                require(source not in CRITICAL_SOURCES or label == "critical", "critical-only source")
             require(set(rec) == expected_keys, "record keys")
             require(safe_link(rec["url"], url, hosts) == rec["url"], "record link")
             require(rec["published"] is None or canonical_date(rec["published"]) == rec["published"], "record date")
