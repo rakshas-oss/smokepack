@@ -1,0 +1,155 @@
+"""Package already-verified synthetic fixtures, never executing downloaded modules."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from compile_fixtures import NAMES, SOURCE, module, tensor
+
+MAX_JSON = 256 * 1024
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load(path):
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > MAX_JSON:
+        raise ValueError(f"invalid evidence file: {path.name}")
+    return json.loads(path.read_bytes())
+
+
+def need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def encoded(data):
+    return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
+
+
+def package(bundle, compiled, native, output, native_status, workflow_run):
+    source = load(bundle / "report.json")
+    manifest = load(bundle / "manifest.json")
+    compile_report = load(compiled / "compile-report.json")
+    host = load(compiled / "execution-report.json")
+    digest = sha((bundle / "manifest.json").read_bytes())
+    for report in (compile_report, host):
+        need(report["fixture_date"] == source["date"] and report["generator_revision"] == source["revision"]
+             and report["archive_manifest_sha256"] == digest, "report identity mismatch")
+        need([f["fixture_id"] for f in report["fixtures"]] == list(NAMES), "unexpected fixture IDs")
+    need(host["execution"]["result"] == "passed" and host["execution"]["runtime"] == "Node.js WebAssembly", "host execution incomplete")
+    if native_status == "passed":
+        need(native is not None, "native report required")
+        shf = load(native)
+        need(shf["result"] == "passed" and shf["runtime"] == "YuKKi-OS Security Hypercompiler Fabric"
+             and shf["runtime_revision"] == "a0483f61f71d86e5b5da58c771e4b99cce834769"
+             and shf["fixture_date"] == source["date"] and shf["archive_manifest_sha256"] == digest,
+             "native identity mismatch")
+        need([f["fixture_id"] for f in shf["fixtures"]] == list(NAMES), "native fixture set mismatch")
+    else:
+        need(native is None, "unexpected native evidence")
+        shf = None
+    files = {}
+    details = []
+    for i, name in enumerate(NAMES):
+        archived = bundle / "fixtures" / name
+        c, h = compile_report["fixtures"][i], host["fixtures"][i]
+        for variant, original in zip(("baseline", "workaround"), SOURCE[name]):
+            filename = f"{variant}.py.txt"
+            data = (archived / filename).read_bytes()
+            need(data.decode() == original and sha(data) == manifest[f"fixtures/{name}/{filename}"], "source mismatch")
+            binary = (compiled / f"{name}-{variant}.wasm").read_bytes()
+            # Reconstruct trusted toy bytecode without executing artifact-supplied code.
+            need(binary == module(original), "compiled module mismatch")
+            meta = {"file": f"{name}-{variant}.wasm", "source_sha256": sha(data),
+                    "wasm_sha256": sha(binary), "wasm_bytes": len(binary)}
+            need(c["compiled"][variant] == meta and h["compiled"][variant] == meta, "compiled metadata mismatch")
+            files[f"{name}/{filename}"] = data
+            files[f"{name}/{variant}.wasm"] = binary
+        for filename in ("candidate.diff", "vectors.json"):
+            data = (archived / filename).read_bytes()
+            need(sha(data) == manifest[f"fixtures/{name}/{filename}"], "fixture input mismatch")
+            files[f"{name}/{filename}"] = data
+        vectors = load(archived / "vectors.json")
+        need(len(vectors) == len(h["vectors"]) == len(c["vectors"]), "vector count mismatch")
+        baseline_pass = 0
+        for j, v in enumerate(vectors):
+            expected_row = {"vector_id": f"{name}-{j+1:02}", "args": v["args"],
+                            "tensor_i64": tensor(name, v["args"]), "expected": v["expected"],
+                            "archived_baseline": v["baseline"], "archived_workaround": v["workaround"]}
+            need(c["vectors"][j] == expected_row, "compiler vector mismatch")
+            actual = dict(expected_row, baseline_actual=v["baseline"], workaround_actual=v["expected"])
+            need(h["vectors"][j] == actual and v["workaround"] is v["expected"], "host evidence mismatch")
+            baseline_pass += v["baseline"] is v["expected"]
+            if shf:
+                row = shf["fixtures"][i]["vectors"][j]
+                need(row == {"vector_id": expected_row["vector_id"], "args": v["args"], "expected": v["expected"],
+                             "baseline_actual": v["baseline"], "workaround_actual": v["expected"]}, "native vector mismatch")
+        need(0 <= baseline_pass < len(vectors) and h["baseline_passed"] == baseline_pass
+             and h["workaround_passed"] == len(vectors), "test counts")
+        if shf:
+            result = shf["fixtures"][i]
+            need(result["artifact_identity"] == c["compiled"] and result["baseline_passed"] == baseline_pass
+                 and result["workaround_passed"] == result["vector_count"] == len(vectors)
+                 and result["failed_probe_preserved_baseline"] is True and result["signed_activation"] is True
+                 and result["replay_rejected"] is True and result["active_generation"] == 2, "native activation checks")
+        details.append({"fixture_id": name, "baseline_passed": baseline_pass,
+                        "workaround_passed": len(vectors), "vectors": len(vectors), "artifacts": c["compiled"]})
+    files["compile-report.json"] = encoded(compile_report)
+    files["execution-report.json"] = encoded(host)
+    files["source-report.json"] = (bundle / "report.json").read_bytes()
+    files["source-manifest.json"] = (bundle / "manifest.json").read_bytes()
+    if shf:
+        files["shf-execution-report.json"] = encoded(shf)
+    total = sum(f["vectors"] for f in details)
+    baseline = sum(f["baseline_passed"] for f in details)
+    need(host["execution"]["fixture_count"] == len(NAMES) and host["execution"]["vector_count"] == total
+         and host["execution"]["baseline_passed"] == baseline and host["execution"]["workaround_passed"] == total,
+         "aggregate host counts")
+    completion = {
+        "schema": 1, "date": source["date"], "scope": "synthetic-fixture-only",
+        "fixture_production_status": "completed", "host_wasm_status": "passed",
+        "native_shf_status": native_status, "production_deployed": False,
+        "source_status": source["source_status"], "generator_revision": source["revision"],
+        "source_manifest_sha256": digest, "workflow_run": workflow_run,
+        "fixture_count": len(NAMES), "compiled_artifact_count": 2 * len(NAMES),
+        "baseline_passed": baseline, "workaround_passed": total, "vector_count": total,
+        "fixtures": details,
+        "note": "Completion means synthetic candidate production and host-WASM regression evaluation; never authorizes a real product patch."
+    }
+    files["completion.json"] = encoded(completion)
+    files["README.md"] = (
+        "# Completed synthetic fixture production\n\n"
+        f"Date: {source['date']}\n\n"
+        f"Host-WASM: {total}/{total} workaround vectors passed; baseline {baseline}/{total}.\n\n"
+        f"Native SHF validation: **{native_status}**.\n\n"
+        "Each named directory contains original baseline, candidate source, candidate diff, regression vectors, and both compiled WASM modules. "
+        "This is not a real CVE fix, product patch, deployment authorization, or proof of security. "
+        "The manifest hashes every other file in this package.\n"
+    ).encode()
+    files["manifest.json"] = encoded({path: sha(data) for path, data in sorted(files.items())})
+    output.mkdir(parents=True, exist_ok=False)
+    for path, data in files.items():
+        target = output / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    print(f"{source['date']}: {len(NAMES)} synthetic fixtures, {total}/{total} candidate vectors; native SHF {native_status}")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("bundle", type=Path)
+    p.add_argument("compiled", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--native-report", type=Path)
+    p.add_argument("--native-status", choices=["pending", "passed", "failed", "cancelled", "skipped"], required=True)
+    p.add_argument("--workflow-run", required=True)
+    a = p.parse_args()
+    if not a.workflow_run.isdecimal() or not 1 <= len(a.workflow_run) <= 24:
+        raise ValueError("invalid workflow run identifier")
+    package(a.bundle, a.compiled, a.native_report, a.output, a.native_status, a.workflow_run)
+
+
+if __name__ == "__main__":
+    main()

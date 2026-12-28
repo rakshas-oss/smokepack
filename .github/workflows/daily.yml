@@ -10,6 +10,10 @@ on:
     paths:
       - smokepack.py
       - tests/**
+      - tools/compile_fixtures.py
+      - tools/execute_fixtures.mjs
+      - tools/package_fixtures.py
+      - tools/smokepack_shf.rs
       - .github/workflows/daily.yml
   pull_request:
     branches: [main]
@@ -31,33 +35,82 @@ jobs:
           persist-credentials: false
       - name: Offline unit tests
         run: python3 -m unittest discover -s tests -v
-      - name: Collect public metadata and evaluate synthetic fixtures
+      - name: Collect metadata and evaluate synthetic fixtures
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
           python3 smokepack.py build bundle --revision "$GITHUB_SHA"
           python3 smokepack.py verify bundle --revision "$GITHUB_SHA"
+          python3 tools/compile_fixtures.py bundle compiled
+          node tools/execute_fixtures.mjs compiled
+          python3 tools/package_fixtures.py bundle compiled checked --native-status pending --workflow-run "$GITHUB_RUN_ID"
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
-          r = json.loads(Path("bundle/report.json").read_text())
-          print(f"## Synthetic evaluation: {r['evaluation']}")
-          print(f"Public source status: **{r['source_status']}**")
-          for name, result in sorted(r["sources"].items()):
-              print(f"- {name}: {result['status']}")
+          r = json.loads(Path("checked/completion.json").read_text())
+          print(f"## Synthetic candidate production: {r['fixture_production_status']}")
+          print(f"Source status: **{r['source_status']}**")
+          for f in r["fixtures"]:
+              print(f"- {f['fixture_id']}: baseline {f['baseline_passed']}/{f['vectors']}; workaround {f['workaround_passed']}/{f['vectors']}")
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          name: smokepack-fixture-bundle
-          path: bundle
+          name: smokepack-daily-evaluated
+          path: |
+            bundle
+            compiled
+          if-no-files-found: error
+          retention-days: 14
+
+  native_shf:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: evaluate
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: rakshas-oss/YuKKi-OS
+          ref: a0483f61f71d86e5b5da58c771e4b99cce834769
+          path: yukki
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: smokepack-daily-evaluated
+          path: staging
+      - name: Verify immutable synthetic input and execute ephemeral SHF slots
+        shell: bash
+        env:
+          SMOKEPACK_INPUT: ${{ github.workspace }}/staging/compiled
+          SMOKEPACK_REPORT: ${{ github.workspace }}/staging/compiled/shf-execution-report.json
+          CARGO_BUILD_JOBS: '2'
+        run: |
+          set -euo pipefail
+          python3 code/smokepack.py verify staging/bundle --revision "$GITHUB_SHA"
+          python3 code/tools/package_fixtures.py staging/bundle staging/compiled checked --native-status pending --workflow-run "$GITHUB_RUN_ID"
+          cp code/tools/smokepack_shf.rs yukki/tests/smokepack_shf.rs
+          cd yukki
+          cargo test --locked --test smokepack_shf -- --nocapture
+          test -s "$SMOKEPACK_REPORT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smokepack-daily-native-shf
+          path: staging/compiled/shf-execution-report.json
           if-no-files-found: error
           retention-days: 14
 
   archive:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: evaluate
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.evaluate.result == 'success'
+    needs: [evaluate, native_shf]
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -75,27 +128,72 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: smokepack-fixture-bundle
-          path: bundle
-      - name: Verify bundle and append one date
+          name: smokepack-daily-evaluated
+          path: staging
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.native_shf.result == 'success'
+        with:
+          name: smokepack-daily-native-shf
+          path: native
+      - name: Verify fixture evidence without executing downloaded modules
+        shell: bash
+        env:
+          NATIVE_RESULT: ${{ needs.native_shf.result }}
+        run: |
+          set -euo pipefail
+          day="$(python3 code/smokepack.py verify staging/bundle --revision "$GITHUB_SHA")"
+          [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          args=()
+          case "$NATIVE_RESULT" in
+            success) native_status=passed; args=(--native-report native/shf-execution-report.json) ;;
+            failure) native_status=failed ;;
+            cancelled) native_status=cancelled ;;
+            skipped) native_status=skipped ;;
+            *) exit 1 ;;
+          esac
+          python3 code/tools/package_fixtures.py staging/bundle staging/compiled packaged --native-status "$native_status" --workflow-run "$GITHUB_RUN_ID" "${args[@]}"
+          printf '%s\n' "$day" > archive-date.txt
+      - name: Append daily source bundle and completed synthetic fixtures
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          day="$(python3 code/smokepack.py verify bundle --revision "$GITHUB_SHA")"
+          day="$(cat archive-date.txt)"
           [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
           cd history
-          [[ ! -L daily ]]
-          if [[ -e "daily/$day" || -L "daily/$day" ]]; then
-            echo "Archive already exists for $day; not overwriting."
+          [[ ! -L daily && ! -L fixtures ]]
+          append_dir() {
+            local src="$1" dst="$2"
+            if [[ -e "$dst" || -L "$dst" ]]; then
+              echo "Preserving existing archive: $dst"
+              return
+            fi
+            mkdir -p "$dst"
+            cp -R "$src/." "$dst/"
+            git add -- "$dst"
+          }
+          append_dir ../staging/bundle "daily/$day"
+          append_dir ../packaged "fixtures/$day"
+          # Native status is an immutable per-run attestation, even on same-date reruns.
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          [[ ! -L fixtures/_validations && ! -L "fixtures/_validations/$day" ]]
+          attestation="fixtures/_validations/$day/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [[ ! -e "$attestation" && ! -L "$attestation" ]]; then
+            mkdir -p "$attestation"
+            cp ../packaged/completion.json "$attestation/"
+            if [[ -f ../packaged/shf-execution-report.json ]]; then
+              cp ../packaged/shf-execution-report.json "$attestation/"
+            fi
+            ( cd "$attestation" && sha256sum *.json > sha256.txt )
+            git add -- "$attestation"
+          fi
+          if git diff --cached --quiet; then
+            echo "No new archive contents."
             exit 0
           fi
-          mkdir -p "daily/$day"
-          cp -R ../bundle/. "daily/$day/"
-          git add -- "daily/$day"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Archive synthetic fixture bundle $day"
+          git commit -m "Archive synthetic fixture production $day"
           gh auth setup-git
           git push origin HEAD:refs/heads/archive
