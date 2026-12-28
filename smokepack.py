@@ -13,18 +13,21 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit, urlencode
 from zoneinfo import ZoneInfo
+import kev_ledger as kev
 from fixture_catalog import CATALOG as FIXTURE_CATALOG, CWE_MAP, DOMAINS, NAMES, coverage_plan, source_pair, vectors_for
 
 LIMIT = 8 * 1024 * 1024
 MAX_RECORDS = 6
-MAX_FILES = 70
+MAX_FILES = 72
 MAX_FILE = 256 * 1024
-CVE = re.compile(r"\bCVE-\d{4}-\d{4,10}\b", re.I)
+CVE = re.compile(r"\bCVE-\d{4}-\d{4,19}\b", re.I)
 SOURCES = {
     "canada-cccs": ("xml", "https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en",
                     ("www.cyber.gc.ca", "cyber.gc.ca")),
     "us-cisa-kev": ("kev", "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
                     ("www.cisa.gov", "cisa.gov")),
+    "us-cisa-advisories": ("xml", "https://www.cisa.gov/cybersecurity-advisories/cybersecurity-advisories.xml",
+                           ("www.cisa.gov", "cisa.gov")),
     "eu-cert": ("html", "https://cert.europa.eu/publications/security-advisories/{year}",
                 ("cert.europa.eu", "www.cert.europa.eu")),
     "jp-jpcert": ("xml", "https://www.jpcert.or.jp/rss/jpcert.rdf",
@@ -314,6 +317,8 @@ def parse(source, data, day, fallback=False):
     require(len(data) <= LIMIT, "source byte limit")
     if kind == "xml":
         records = xml_records(data, url, hosts)
+        if source == "us-cisa-advisories":
+            records = [r for r in records if re.fullmatch(r"/news-events/cybersecurity-advisories/[A-Za-z0-9-]+/?", urlsplit(r["url"]).path)]
     elif kind == "kev":
         records = kev_records(data)
     elif kind == "nvd":
@@ -347,6 +352,10 @@ def collect(day):
             records, count = parse(source, raw, day)
             result[source] = {"status": "ok", "feed": url, "sha256": sha(raw),
                               "record_count": count, "records": records}
+            if source == "us-cisa-kev":
+                ledger = kev.normalize(raw, sha(raw))
+                result[source]["kev_catalog"] = ledger
+                result[source]["ledger_sha256"] = sha(kev.encode(ledger))
         except Exception as exc:
             # No untrusted exception text, payloads, or request headers in public output.
             primary_error = type(exc).__name__
@@ -388,15 +397,24 @@ def case_files(name, day=None, plan=None):
 
 def bundle_files(day, sources, revision):
     available = sum(s["status"] == "ok" for s in sources.values())
-    status = "complete" if available == len(SOURCES) else "partial_sources" if available else "no_sources"
+    status = "complete" if available == len(sources) else "partial_sources" if available else "no_sources"
     files = {}
     # All reviewed templates execute; coarse metadata changes only extra toy vector selection.
     plan = coverage_plan(day, sources)
+    published_sources = {name: dict(item) for name, item in sources.items()}
+    ledger = published_sources.get("us-cisa-kev", {}).pop("kev_catalog", None)
+    if ledger is not None:
+        risk = kev.risk_report(ledger, sources, day, CWE_MAP)
+        files["kev-ledger.json"] = kev.encode(ledger)
+        files["kev-risk-report.json"] = kev.encode(risk)
+        require(len(files["kev-risk-report.json"]) <= kev.MAX_BYTES, "KEV risk report byte limit")
+        plan["kev_priority_domains"] = risk["fixture_priority_domains"]
+        plan["enhanced_domains"] = sorted(set(plan["enhanced_domains"] + risk["fixture_priority_domains"]))
     for name in NAMES:
         files.update(case_files(name, day, plan))
     files["report.json"] = encode({
         "schema": 2, "date": day, "revision": revision, "kind": "synthetic-only",
-        "source_status": status, "sources": sources, "evaluation": "passed",
+        "source_status": status, "sources": published_sources, "evaluation": "passed",
         "fixtures": list(NAMES), "coverage": plan,
         "note": "Public advisory metadata is context only. Toy diffs are not CVE fixes or production workarounds.",
     })
@@ -415,7 +433,7 @@ def bundle_files(day, sources, revision):
 
 
 def validate_sources(sources, day):
-    require(isinstance(sources, dict) and set(sources) == set(SOURCES), "source set")
+    require(isinstance(sources, dict) and set(sources) in (set(SOURCES), set(SOURCES) - {"us-cisa-advisories"}), "source set")
     for source, item in sources.items():
         _, template, hosts = SOURCES[source]
         url = source_url(source, day)
@@ -431,6 +449,13 @@ def validate_sources(sources, day):
             require(not fallback and set(item) == allowed and error_name(item["error"]), "source error")
             continue
         allowed = {"status", "feed", "sha256", "record_count", "records"}
+        if source == "us-cisa-kev" and "kev_catalog" in item:
+            allowed.update(("kev_catalog", "ledger_sha256"))
+            ledger = kev.validate(item["kev_catalog"])
+            require(item["sha256"] == ledger["source_sha256"] and item["record_count"] == ledger["count"]
+                    and item["ledger_sha256"] == sha(kev.encode(ledger)), "KEV ledger identity")
+            sample = [record(CATALOG, row["dateAdded"], [row["cveID"]]) for row in kev.sample(ledger, MAX_RECORDS)]
+            require(item["records"] == sample, "KEV sample mismatch")
         if fallback:
             allowed.add("primary_error")
             require(error_name(item["primary_error"]), "primary error")
@@ -485,16 +510,22 @@ def verify(path, expected_revision=None):
         require(not p.is_symlink(), "symlink")
         if p.is_dir():
             continue
-        require(p.is_file() and len(actual) < MAX_FILES and p.stat().st_size <= MAX_FILE, "file bound")
-        actual[p.relative_to(path).as_posix()] = p.read_bytes()
+        name = p.relative_to(path).as_posix()
+        limit = kev.MAX_BYTES if name in ("kev-ledger.json", "kev-risk-report.json") else MAX_FILE
+        require(p.is_file() and len(actual) < MAX_FILES and p.stat().st_size <= limit, "file bound")
+        actual[name] = p.read_bytes()
     report = json.loads(actual["report.json"])
     day, revision = report["date"], report["revision"]
     require(date.fromisoformat(day).isoformat() == day, "archive date")
     require(bool(re.fullmatch(r"[0-9a-f]{40}|local-test", revision)), "revision")
     require(expected_revision is None or revision == expected_revision, "revision mismatch")
-    validate_sources(report["sources"], day)
+    sources = report["sources"]
+    if "kev-ledger.json" in actual:
+        require("ledger_sha256" in sources["us-cisa-kev"], "KEV ledger missing identity")
+        sources["us-cisa-kev"]["kev_catalog"] = json.loads(actual["kev-ledger.json"])
+    validate_sources(sources, day)
     # Reconstruct known-good files; never execute or trust code in downloaded artifacts.
-    require(actual == bundle_files(day, report["sources"], revision), "unexpected or altered files")
+    require(actual == bundle_files(day, sources, revision), "unexpected or altered files")
     return day
 
 

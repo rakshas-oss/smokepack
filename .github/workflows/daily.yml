@@ -10,6 +10,7 @@ on:
     paths:
       - smokepack.py
       - fixture_catalog.py
+      - kev_ledger.py
       - tools/platform_check.py
       - tests/**
       - tools/compile_fixtures.py
@@ -36,6 +37,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
       - name: Offline unit tests
         run: python3 -m unittest discover -s tests -v
       - name: Collect metadata and evaluate synthetic fixtures
@@ -158,6 +165,9 @@ jobs:
     needs: [evaluate, native_shf, host_platforms]
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -200,6 +210,7 @@ jobs:
             success) native_status=passed; args=(--native-report native/shf-execution-report.json) ;;
             failure) native_status=failed ;;
             cancelled) native_status=cancelled ;;
+            abandoned) native_status=abandoned ;;
             skipped) native_status=skipped ;;
             *) exit 1 ;;
           esac
@@ -207,11 +218,16 @@ jobs:
             success) args+=(--platform-status passed --platform-dir platforms) ;;
             failure) args+=(--platform-status failed) ;;
             cancelled) args+=(--platform-status cancelled) ;;
+            abandoned) args+=(--platform-status abandoned) ;;
             skipped) args+=(--platform-status skipped) ;;
             *) exit 1 ;;
           esac
           python3 code/tools/package_fixtures.py staging/bundle staging/compiled packaged --native-status "$native_status" --workflow-run "$GITHUB_RUN_ID" "${args[@]}"
           printf '%s\n' "$day" > archive-date.txt
+      - name: Sign the verified package manifest with GitHub build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: packaged/manifest.json
       - name: Append daily source bundle and completed synthetic fixtures
         shell: bash
         env:
@@ -238,6 +254,12 @@ jobs:
             package_path="fixtures/_runs/$day/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           else
             package_path="fixtures/$day"
+          fi
+          # Compare only complete snapshots; feed failure never implies deletions.
+          if [[ -f ../packaged/kev-ledger.json ]]; then
+            python3 ../code/kev_ledger.py . "$package_path" ../packaged/kev-ledger.json ../kev-latest.json "$day" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            mv ../kev-latest.json kev/LATEST.json
+            git add -- kev
           fi
           append_dir ../packaged "$package_path"
           # Only the navigation page is mutable; historical evidence is not rewritten.

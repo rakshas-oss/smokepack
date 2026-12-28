@@ -6,6 +6,7 @@ from pathlib import Path
 from datetime import date
 
 from compile_fixtures import SOURCE, module, tensor
+import kev_ledger as kev
 from fixture_catalog import DOMAIN, DOMAINS, names_for
 from readable_reports import package_readme, fixture_readme
 
@@ -32,6 +33,8 @@ def encoded(data):
 
 
 def package(bundle, compiled, native, output, native_status, workflow_run, platform_status="not-run", platform_dir=None):
+    need(native_status in ("pending", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown native status")
+    need(platform_status in ("not-run", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown platform status")
     source = load(bundle / "report.json")
     names = names_for(source)
     manifest = load(bundle / "manifest.json")
@@ -139,6 +142,24 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
     else:
         need(platform_dir is None, "unexpected platform evidence")
     completion["platform_matrix_status"] = platform_status
+    if "kev-ledger.json" in manifest:
+        for filename in ("kev-ledger.json", "kev-risk-report.json"):
+            path = bundle / filename
+            value = kev.load(path)
+            raw = path.read_bytes()
+            need(raw == kev.encode(value) and sha(raw) == manifest[filename], "KEV evidence digest mismatch")
+            files[filename] = raw
+        ledger = kev.validate(kev.load(bundle / "kev-ledger.json"))
+        from fixture_catalog import CWE_MAP
+        risk = kev.load(bundle / "kev-risk-report.json")
+        need(risk == kev.risk_report(ledger, source["sources"], source["date"], CWE_MAP)
+             and source["sources"]["us-cisa-kev"]["ledger_sha256"] == manifest["kev-ledger.json"], "KEV report identity")
+        completion["kev"] = {key: risk[key] for key in ("catalog_version", "catalog_released", "catalog_count",
+            "retained_count", "matched_sampled_cves", "mapped_catalog_cves", "unmapped_catalog_cves",
+            "deadline_counts", "ransomware_counts", "forensic_triage_counts", "local_review_counts")}
+    else:
+        need("kev-risk-report.json" not in manifest and "ledger_sha256" not in source.get("sources", {}).get("us-cisa-kev", {}),
+             "missing KEV evidence")
     if source["schema"] == 2:
         sources = source["sources"]
         freshness = {}
@@ -163,7 +184,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
             "platforms": {"matrix_status": platform_status, "planned": list(platforms),
                           "verified": sorted(platform_reports)},
             "limitations": ["Predicate models only: no physical accelerators, live networking, concurrent workload or real sandbox escape testing.",
-                            "Source ingestion is a bounded sample, not complete advisory enumeration."]
+                            "Non-KEV source ingestion is a bounded sample, not complete advisory enumeration."]
         }
         if "critical-feed-report.json" in manifest:
             raw = (bundle / "critical-feed-report.json").read_bytes()
@@ -197,9 +218,9 @@ def main():
     p.add_argument("compiled", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--native-report", type=Path)
-    p.add_argument("--native-status", choices=["pending", "passed", "failed", "cancelled", "skipped"], required=True)
+    p.add_argument("--native-status", choices=["pending", "passed", "failed", "cancelled", "abandoned", "skipped"], required=True)
     p.add_argument("--workflow-run", required=True)
-    p.add_argument("--platform-status", choices=["not-run", "passed", "failed", "cancelled", "skipped"], default="not-run")
+    p.add_argument("--platform-status", choices=["not-run", "passed", "failed", "cancelled", "abandoned", "skipped"], default="not-run")
     p.add_argument("--platform-dir", type=Path)
     a = p.parse_args()
     if not a.workflow_run.isdecimal() or not 1 <= len(a.workflow_run) <= 24:
