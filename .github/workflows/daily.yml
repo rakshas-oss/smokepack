@@ -1,0 +1,101 @@
+name: Daily synthetic fixture archive
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+      timezone: 'America/Toronto'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - smokepack.py
+      - tests/**
+      - .github/workflows/daily.yml
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smokepack-${{ github.event_name == 'pull_request' && github.ref || 'archive' }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Offline unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Collect public metadata and evaluate synthetic fixtures
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 smokepack.py build bundle --revision "$GITHUB_SHA"
+          python3 smokepack.py verify bundle --revision "$GITHUB_SHA"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          r = json.loads(Path("bundle/report.json").read_text())
+          print(f"## Synthetic evaluation: {r['evaluation']}")
+          print(f"Public source status: **{r['source_status']}**")
+          for name, result in sorted(r["sources"].items()):
+              print(f"- {name}: {result['status']}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: smokepack-fixture-bundle
+          path: bundle
+          if-no-files-found: error
+          retention-days: 14
+
+  archive:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: evaluate
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: code
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: archive
+          path: history
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: smokepack-fixture-bundle
+          path: bundle
+      - name: Verify bundle and append one date
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          day="$(python3 code/smokepack.py verify bundle --revision "$GITHUB_SHA")"
+          [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          cd history
+          [[ ! -L daily ]]
+          if [[ -e "daily/$day" || -L "daily/$day" ]]; then
+            echo "Archive already exists for $day; not overwriting."
+            exit 0
+          fi
+          mkdir -p "daily/$day"
+          cp -R ../bundle/. "daily/$day/"
+          git add -- "daily/$day"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Archive synthetic fixture bundle $day"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/archive
