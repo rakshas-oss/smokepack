@@ -134,4 +134,46 @@ python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --s
 
 Open the reported ranges in your authorized local editor and review the vendor's defensive changes. A differing file may contain unrelated changes; matching files may omit other vulnerable code. Newline or encoding differences may affect byte hashes without changing reported line ranges. A missing literal CVE reference is not evidence of safety. The tool does not authenticate the reference, perform semantic vulnerability detection, identify dangerous inputs, or synthesize a patch.
 
-The report prints no source snippets and does not upload the source or report. Keep the output private because paths, fingerprints and advisory context may be sensitive. Review only source you are authorized to inspect and use the vendor-supported change-control process described above.
+Without optional OpenAI assistance, the report prints no source snippets and does not upload the source or report. Keep the output private because paths, fingerprints and advisory context may be sensitive. Review only source you are authorized to inspect and use the vendor-supported change-control process described above.
+
+## 6. Optional OpenAI-assisted review
+
+Use an OpenAI language model to interpret the verified advisory record, explain defensive changes between selected local and reference source, and identify evidence still needed to review a vendor-supported change. Model suggestions are not verified findings.
+
+This is a **manual opt-in**; the six-hour public archive workflow never calls OpenAI. The standard local commands do not require the SDK or an API key.
+
+### Setup
+
+1. Install the optional official SDK: `python3 -m pip install openai`.
+2. Configure an OpenAI Platform API key securely through the `OPENAI_API_KEY` environment variable. Do not put the key into repository files, shell examples, command arguments, or public CI.
+3. Supply an available model with `--model` or configure `OPENAI_MODEL`. The commands below use an example model from the [OpenAI developer quickstart](https://developers.openai.com/api/docs/quickstart); use a structured-output-compatible model available to your API project. API usage is billed separately from ChatGPT.
+
+### Review public advisory information
+
+```sh
+python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000 --llm metadata --model gpt-6.3-astra
+```
+
+### Review source evidence without sending the source text
+
+```sh
+python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs --llm metadata --model gpt-6.3-astra
+```
+
+Metadata mode sends public advisory context, anonymous file IDs, file extensions, counts and change ranges—not source text, file paths or hashes. Even structural metadata may be sensitive; use these options only if your organization permits external processing.
+
+### Let the model examine selected source text
+
+```sh
+python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs --llm source --allow-source-upload --model gpt-6.3-astra
+```
+
+Replace the invented source paths and CVE with your authorized review inputs. This explicitly sends the selected local and reference text to the OpenAI API. Review the selection for credentials, private data and licensing restrictions first; do not submit source you cannot share. The total source text is capped at 64 KiB and the full serialized review input at 128 KiB; narrow your file selection if these limits are exceeded.
+
+There is no automatic repository upload, patch generation, tool execution or deployment. The client requests non-persisted responses (`store=False`); that is not a promise of zero data retention. Consult the [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and your project's settings.
+
+### Read the AI result
+
+The local report retains its original evidence. An optional `llm_review` section contains provisional observations keyed to anonymous file IDs, review and verification suggestions, missing evidence, and limitations. The local file-ID map lets you find the corresponding selected paths. The model can misinterpret evidence or follow misleading source text; independently verify all claims against current vendor advice. Do not treat the result as a proven finding or safe patch or publish private review output.
+
+An incomplete response, missing API key, failure, or malformed model JSON is recorded as `unavailable` with a nonzero exit status; the deterministic review remains visible. No model response is needed for Smokepack's automated archive.

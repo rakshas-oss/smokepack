@@ -14,6 +14,7 @@ It does not scan live systems, create product-specific exploits, or install vend
 | Understand a vulnerability and its correction | [Fixture guide](docs/fixture-guide.md) |
 | Look up a CVE and plan a production patch | [User guide](docs/user-guide.md#2-plan-a-production-security-update) |
 | Review selected source files associated with a CVE | [Local source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) |
+| Ask an OpenAI model to help interpret the evidence | [Optional AI-assisted review](docs/user-guide.md#6-optional-openai-assisted-review) |
 | Run Smokepack yourself | [Quick start](docs/user-guide.md#3-run-smokepack-locally) |
 | See what the other Rakshas-OSS projects contribute | [Native ecosystem](docs/native-ecosystem.md) |
 | Inspect sources, limits and verification | [Technical reference](docs/technical-reference.md) |
@@ -37,7 +38,7 @@ The pipeline is scheduled four times daily: **3:17 a.m., 9:17 a.m., 3:17 p.m. an
 | Production remediation guidance | Archived CVE information, publisher references, remediation deadlines when available, and an operator checklist for a vendor-supported update. |
 | Local source-code review | Inspect explicitly selected local source files and compare them with an optional vendor-fixed reference; mark changed source ranges for authorized review. |
 
-All modes read a verified local bundle or compatible completed package. The source-review mode also reads explicitly selected local source files without uploading or executing them. No mode scans a target, downloads a product patch, or authorizes deployment. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
+All modes read a verified local bundle or compatible completed package. The source-review mode also reads explicitly selected local source files without uploading or executing them by default. Optional OpenAI assistance is an explicit external API request; source text is sent only with a separate consent flag. No mode scans a target, downloads a product patch, or authorizes deployment. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
 
 ## How the ecosystem fits together
 

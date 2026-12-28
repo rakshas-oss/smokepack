@@ -163,7 +163,15 @@ The attestation is about the workflow-produced manifest. It is not a vendor sign
 
 The [source review command](user-guide.md#5-review-source-code-for-a-cve) accepts a verified archive, CVE identifier, local source root, explicit relative paths, and optionally a separate reference root. It reads only selected UTF-8 text files, at most 16 files of 128 KiB and 4,096 lines each per tree. Symlink paths, traversal, binaries and oversized files fail closed.
 
-For each file it reports content hashes, counts and literal CVE mention line numbers. Optional reference comparison reports byte equality and line-change ranges (up to 64 reported ranges), not source excerpts or executable diffs. The reference's origin and affected/fixed versions remain operator-verified. Neither a matching source file nor a missing CVE mention determines applicability. No network, build, target execution, automatic patching or source upload is performed by this command.
+For each file it reports content hashes, counts and literal CVE mention line numbers. Optional reference comparison reports byte equality and line-change ranges (up to 64 reported ranges), not source excerpts or executable diffs. The reference's origin and affected/fixed versions remain operator-verified. Neither a matching source file nor a missing CVE mention determines applicability. Without explicit LLM opt-in, this command performs no network requests, build, target execution, automatic patching or source upload. See the optional external review below.
+
+## Optional AI-assisted review
+
+The [OpenAI-assisted review](user-guide.md#6-optional-openai-assisted-review) uses the official Python SDK with a fixed OpenAI API endpoint and an explicitly selected model. It requests schema-constrained structured output without response storage and does not supply tools or execute returned text. Local checks enforce the expected fields, bounded response size and supplied file IDs. Schema validation is not semantic validation of a finding.
+
+The advisory-only and metadata modes omit source text, paths and file hashes. Source mode requires separate explicit permission and sends only operator-selected UTF-8 text captured during the verified local review. The source text cap is 64 KiB, full input cap 128 KiB, response text cap 32 KiB, and model output limit 5,000 tokens. The SDK uses a 90-second HTTP timeout with no automatic retries; the public workflow is unchanged. Provider errors are summarized without printing credentials or response bodies. No API key is stored by the repository.
+
+Model output is advisory evidence for human review, never a change instruction, proof of applicability, product-specific exploit, or verified remediation. External API processing is opt-in; verify disclosure approval and provider data controls.
 
 ## Local SBOM and VEX context
 

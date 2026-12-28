@@ -100,7 +100,7 @@ def line_changes(local, reference):
             "changed_ranges_truncated": len(changes) > MAX_HUNKS}
 
 
-def review(guidance, source_root, files, reference_root=None):
+def review(guidance, source_root, files, reference_root=None, capture=None):
     if not 1 <= len(files) <= MAX_FILES or len(set(files)) != len(files):
         raise ValueError("select 1–16 unique files explicitly")
     if not source_root.is_dir() or source_root.is_symlink():
@@ -110,7 +110,7 @@ def review(guidance, source_root, files, reference_root=None):
                 or source_root.resolve() == reference_root.resolve()):
             raise ValueError("choose a separate local reference root")
     output = []
-    for name in files:
+    for i, name in enumerate(files, 1):
         local = read_source(source_root, name)
         fixed = read_source(reference_root, name, allow_missing=True) if reference_root is not None else None
         result = {"path": name, "local": describe(local, guidance["cve"])}
@@ -123,6 +123,10 @@ def review(guidance, source_root, files, reference_root=None):
                 result["line_changes"] = line_changes(local, fixed)
         else:
             result["comparison"] = "reference-not-provided"
+        if capture is not None:
+            # Only explicitly authorized callers opt into capturing source text in memory.
+            capture[f"F{i:02}"] = {"local": local[0].decode("utf-8"),
+                                   "reference": fixed[0].decode("utf-8") if fixed else None}
         output.append(result)
     return {
         "mode": "local CVE source review",
@@ -139,5 +143,5 @@ def review(guidance, source_root, files, reference_root=None):
         ],
         "limits": {"max_files": MAX_FILES, "max_bytes_per_file": MAX_FILE_BYTES,
                    "max_lines_per_file": MAX_LINES, "max_reported_ranges_per_file": MAX_HUNKS},
-        "scope": "Read-only local text comparison and literal CVE reference review; no target scanning, code execution, exploit synthesis, patch application, or transmission.",
+        "scope": "Read-only local comparison phase; no target scanning, code execution, exploit synthesis or patch application. Any explicitly opted-in model review is separate.",
     }
