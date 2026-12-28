@@ -9,12 +9,12 @@ A public, reproducible archive of **synthetic defensive regression fixtures** an
 
 GitHub Actions runs at **03:17 America/Toronto** every day, on manual dispatch, and after a push to the default branch that changes the generator or workflow. GitHub may delay scheduled runs.
 
-1. Read a fixed list of public advisory sources with bounded HTTPS requests. Store only selected public URLs, publication dates when present, explicit CVE identifiers, record counts and source-response digests. Never follow advisory links or archive advisory text.
-2. Independently synthesize narrowly scoped workarounds from a repository-owned toy fixture catalog. The source metadata provides contemporaneous security-release context, not code, test payloads or a claim that a particular CVE is reproduced.
+1. Read a fixed list of public advisory sources with bounded HTTPS requests. Store only selected public URLs, publication dates when present, explicit CVE identifiers, coarse reviewed CWE-category associations where structured metadata is present, record counts and source-response digests. Never follow advisory links or archive advisory text.
+2. Synthesize all sixteen reviewed toy predicates daily. Aggregate structured CWE-category counts prioritize additional reviewed vectors in up to two domains; one rotating domain also receives extra vectors. Advisory metadata never becomes code, inputs to a real target, or a claim of CVE remediation.
 3. Evaluate the faulty baseline and candidate against benign positive controls and negative regression vectors. A baseline must demonstrate the expected regression, and a candidate must pass every vector.
 4. Reconstruct and verify the archive against the trusted fixture catalog and SHA-256 manifest. Publish an immutable-by-workflow daily directory to the separate `archive` branch. A rerun never overwrites an existing date; each run also retains a downloadable Actions artifact for 14 days.
 
-The publication job uses a repository-scoped, short-lived GitHub Actions token. Evaluation has read-only permissions. Pull requests run offline tests only. No other repositories, systems, secrets, or live targets are accessed.
+The publication job uses a repository-scoped, short-lived GitHub Actions token. Evaluation has read-only permissions. Pull requests run offline tests only. The native SHF job reads a pinned public YuKKi-OS release; no other repository is modified, no production credentials are used and no live targets are assessed.
 
 ## Public advisory sources
 
@@ -25,9 +25,12 @@ The publication job uses a repository-scoped, short-lived GitHub Actions token. 
 | European Union | [CERT-EU](https://cert.europa.eu/publications/security-advisories/) | Public security advisory index for the current year |
 | Japan | [JPCERT/CC](https://www.jpcert.or.jp/m/rss/) | Official RSS/RDF updates |
 | Australia | [ASD Australian Cyber Security Centre](https://www.cyber.gov.au/alerts-and-advisories) | Public alerts and advisories index |
+| Global | [NIST NVD](https://nvd.nist.gov/developers/vulnerabilities) | Bounded seven-day publication-window CVE API sample |
+| Global | [GitHub Advisory Database](https://docs.github.com/en/rest/security-advisories/global-advisories) | Bounded reviewed global advisory API sample |
+| Rust ecosystem | [RustSec](https://rustsec.org/advisories/) | Official public advisory index |
 | United Kingdom | [NCSC](https://www.ncsc.gov.uk/information/rss-feeds) | Official guidance RSS |
 
-This is an initial multinational source set, not exhaustive world coverage. Latest selection is bounded to six unique records per source; where dates are absent, selection uses source listing order (Australia, Canadian fallback) or deterministic URL ordering (CERT-EU) rather than claiming a date. CISA KEV entries are known-exploitation catalog additions, not necessarily newly released patches. JPCERT and NCSC include guidance and other updates, not exclusively patch notices. Entries are not downloaded again from their advisory links. Each source's availability and digest are recorded; the fixture evaluation remains independent even if sources fail. `partial_sources` and `no_sources` are explicit and never imply a successful feed fetch.
+This is a nine-source multinational and ecosystem collection, not exhaustive world coverage. NVD and GitHub samples are capped at one page of 30 records, then six selected records. Unknown classifications and dates are explicit. RustSec is sampled from its public index in listing order. Latest selection is bounded to six unique records per source; where dates are absent, selection uses source listing order (Australia, Canadian fallback) or deterministic URL ordering (CERT-EU) rather than claiming a date. CISA KEV entries are known-exploitation catalog additions, not necessarily newly released patches. JPCERT and NCSC include guidance and other updates, not exclusively patch notices. Entries are not downloaded again from their advisory links. Each source's availability and digest are recorded; the fixture evaluation remains independent even if sources fail. `partial_sources` and `no_sources` are explicit and never imply a successful feed fetch.
 
 ## Archive layout
 
@@ -50,7 +53,7 @@ The manifest covers each other file. The report identifies the generator revisio
 
 ## Local evaluation
 
-Python 3.11+ with system timezone data; no third-party packages.
+Python 3.11+ with system timezone data and Node.js 24+; no third-party Python or Node packages.
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -70,4 +73,21 @@ The [initial hypercompile workflow](https://github.com/rakshas-oss/smokepack/act
 
 ## Automated completed fixture archive
 
-Every daily run now additionally compiles the four verified toy fixtures to eight host-WASM binaries and executes their regression vectors in Node.js. A separate read-only job checks signed ephemeral activation, failed-probe preservation, and replay fencing through pinned YuKKi-OS v6.34.0 SHF. The publication job reconstructs the toy bytecode, verifies evidence and appends `archive:fixtures/YYYY-MM-DD/` with named fixture directories, both source and WASM variants, diffs, vectors, completion and integrity manifests. The initial [completed fixture set](https://github.com/rakshas-oss/smokepack/tree/archive/fixtures/2026-12-27) has been archived. A source collection failure does not manufacture advisory evidence. A native SHF failure or cancellation is recorded separately and never marks native validation as passed; verified local synthetic patch production can still be archived. Each run's native validation attestation is separately appended under `fixtures/_validations/YYYY-MM-DD/RUN-ATTEMPT/`, with the exact source-manifest digest to distinguish reruns. Existing date directories are not overwritten. Toy fixture completion never means a real production patch is approved or deployed. The catalog is still fixed and does not implement real advisory-to-patch synthesis.
+Every daily run compiles sixteen reviewed toy fixtures to thirty-two host-WASM binaries and executes their regression vectors in Node.js. The host matrix also independently recompiles and tests on Linux, Windows, and macOS; a separate Linux SHF job uses the pinned runtime. A separate read-only job checks signed ephemeral activation, failed-probe preservation, and replay fencing through pinned YuKKi-OS v6.34.0 SHF. The publication job reconstructs the toy bytecode, verifies evidence and appends `archive:fixtures/YYYY-MM-DD/` with named fixture directories, both source and WASM variants, diffs, vectors, completion and integrity manifests. The initial [completed fixture set](https://github.com/rakshas-oss/smokepack/tree/archive/fixtures/2026-12-27) has been archived. A source collection failure does not manufacture advisory evidence. A native SHF failure or cancellation is recorded separately and never marks native validation as passed; verified local synthetic patch production can still be archived. Each run's native validation attestation is separately appended under `fixtures/_validations/YYYY-MM-DD/RUN-ATTEMPT/`, with the exact source-manifest digest to distinguish reruns. Existing date directories are not overwritten. Same-day reruns are retained as complete packages under `fixtures/_runs/YYYY-MM-DD/RUN-ATTEMPT/`. Toy fixture completion never means a real production patch is approved or deployed. The catalog contains reviewed fixed templates with adaptive selection of extra toy vectors, not real advisory-to-patch synthesis.
+
+## Measurable coverage matrix (schema 2)
+
+| Domain | Reviewed synthetic fixture IDs |
+| --- | --- |
+| Memory safety model | `value-range`, `slice-window` |
+| Concurrency model | `state-transition`, `single-claim` |
+| Identity model | `label-consistency`, `credential-window` |
+| Network model | `message-length`, `deadline-window` |
+| WebAssembly model | `fuel-budget`, `sandbox-permission` |
+| Distributed state model | `generation-order`, `checkpoint-match` |
+| Dependency model | `version-floor`, `dependency-label` |
+| Accelerator model | `resource-budget`, `buffer-capacity` |
+
+Every reviewed template executes daily. Additional bounded, predefined positive or negative vectors are prioritized by broad structured CWE-topic counts and deterministic daily rotation. Unmapped classifications are explicitly counted; no real advisory-specific code, product patch or exploit is supplied. Historical schema 1 archives remain verifiable using their recorded generator revision.
+
+Each completed package contains `coverage.json` measuring configured/available sources, latest observed date when available, mapped/unmapped classifications, per-domain fixture counts, host and native execution, and independently verified host platforms. It records failure or missing evidence explicitly. Platform checks are **host-WASM** on Linux, macOS and Windows, not native SHF on all three. SHF tests are Linux-only ephemeral slots. Predicate fixtures do not exercise actual thread races, live networking, physical accelerator memory, vendor dependencies, sandbox escapes or externally deployed systems. Coverage means the specified synthetic matrix, not total vulnerability detection or remediation. Additional national feeds (CERT-In, BSI, ENISA EUVD, New Zealand NCSC) and specialized data adapters are follow-on integration targets; existing sources remain bounded samples.

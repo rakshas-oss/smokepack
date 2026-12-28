@@ -37,7 +37,7 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
     let compiled: Value =
         serde_json::from_slice(&fs::read(input.join("compile-report.json")).unwrap()).unwrap();
     let fixtures = compiled["fixtures"].as_array().unwrap();
-    assert_eq!(fixtures.len(), 4);
+    assert!(fixtures.len() == 4 || fixtures.len() == 16);
     let rng = SystemRandom::new();
     let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
     let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
@@ -47,7 +47,10 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
 
     for fixture in fixtures {
         let name = fixture["fixture_id"].as_str().unwrap();
-        assert!(["generation-order", "label-consistency", "resource-budget", "value-range"].contains(&name));
+        assert!(["generation-order", "label-consistency", "resource-budget", "value-range",
+                 "slice-window", "state-transition", "single-claim", "credential-window",
+                 "message-length", "deadline-window", "fuel-budget", "sandbox-permission",
+                 "checkpoint-match", "version-floor", "dependency-label", "buffer-capacity"].contains(&name));
         let read_artifact = |variant: &str| {
             let metadata = &fixture["compiled"][variant];
             let filename = format!("{name}-{variant}.wasm");
@@ -65,7 +68,7 @@ fn execute_initial_smokepack_fixtures_in_real_shf() {
         };
         let mut slot = PatchSlot::open("smokepack-ephemeral", name, &baseline, baseline_revision).unwrap();
         let vectors = fixture["vectors"].as_array().unwrap();
-        assert!((3..=4).contains(&vectors.len()));
+        assert!((3..=5).contains(&vectors.len()));
         let mut rows = Vec::new();
         let mut baseline_pass = 0;
         for row in vectors {

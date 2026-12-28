@@ -30,8 +30,11 @@ class FixturePackagingTests(unittest.TestCase):
             package(bundle, compiled, None, out, "pending", "1234")
             report = json.loads((out / "completion.json").read_text())
             self.assertEqual(report["fixture_production_status"], "completed")
-            self.assertEqual(report["baseline_passed"], 10)
-            self.assertEqual(report["workaround_passed"], 15)
+            self.assertEqual(report["fixture_count"], 16)
+            self.assertEqual(report["workaround_passed"], report["vector_count"])
+            self.assertLess(report["baseline_passed"], report["vector_count"])
+            self.assertEqual(len(report["coverage"]["domains"]), 8)
+            self.assertTrue(all(v["planned"] == v["host_passed"] == 2 for v in report["coverage"]["domains"].values()))
             self.assertEqual(report["native_shf_status"], "pending")
             self.assertFalse(report["production_deployed"])
             with self.assertRaises(ValueError):

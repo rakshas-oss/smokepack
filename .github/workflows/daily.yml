@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - smokepack.py
+      - fixture_catalog.py
+      - tools/platform_check.py
       - tests/**
       - tools/compile_fixtures.py
       - tools/execute_fixtures.mjs
@@ -64,6 +66,48 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  host_platforms:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: evaluate
+    permissions:
+      contents: read
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: smokepack-daily-evaluated
+          path: staging
+      - name: Recompile and evaluate the verified toy fixtures on this host
+        shell: bash
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          python smokepack.py verify staging/bundle --revision "$GITHUB_SHA"
+          python tools/compile_fixtures.py staging/bundle platform-compiled
+          node tools/execute_fixtures.mjs platform-compiled
+          python tools/platform_check.py staging/bundle platform-compiled platform-checked --runner "$RUNNER_LABEL" --workflow-run "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: smokepack-platform-${{ matrix.os }}
+          path: platform-checked/platform-report.json
+          if-no-files-found: error
+          retention-days: 14
+
   native_shf:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: evaluate
@@ -110,7 +154,7 @@ jobs:
 
   archive:
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.evaluate.result == 'success'
-    needs: [evaluate, native_shf]
+    needs: [evaluate, native_shf, host_platforms]
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -135,10 +179,17 @@ jobs:
         with:
           name: smokepack-daily-native-shf
           path: native
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.host_platforms.result == 'success'
+        with:
+          pattern: smokepack-platform-*
+          path: platforms
+          merge-multiple: false
       - name: Verify fixture evidence without executing downloaded modules
         shell: bash
         env:
           NATIVE_RESULT: ${{ needs.native_shf.result }}
+          PLATFORM_RESULT: ${{ needs.host_platforms.result }}
         run: |
           set -euo pipefail
           day="$(python3 code/smokepack.py verify staging/bundle --revision "$GITHUB_SHA")"
@@ -149,6 +200,13 @@ jobs:
             failure) native_status=failed ;;
             cancelled) native_status=cancelled ;;
             skipped) native_status=skipped ;;
+            *) exit 1 ;;
+          esac
+          case "$PLATFORM_RESULT" in
+            success) args+=(--platform-status passed --platform-dir platforms) ;;
+            failure) args+=(--platform-status failed) ;;
+            cancelled) args+=(--platform-status cancelled) ;;
+            skipped) args+=(--platform-status skipped) ;;
             *) exit 1 ;;
           esac
           python3 code/tools/package_fixtures.py staging/bundle staging/compiled packaged --native-status "$native_status" --workflow-run "$GITHUB_RUN_ID" "${args[@]}"
@@ -174,7 +232,12 @@ jobs:
             git add -- "$dst"
           }
           append_dir ../staging/bundle "daily/$day"
-          append_dir ../packaged "fixtures/$day"
+          if [[ -e "fixtures/$day" ]]; then
+            [[ ! -L fixtures/_runs && ! -L "fixtures/_runs/$day" ]]
+            append_dir ../packaged "fixtures/_runs/$day/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          else
+            append_dir ../packaged "fixtures/$day"
+          fi
           # Native status is an immutable per-run attestation, even on same-date reruns.
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
           [[ ! -L fixtures/_validations && ! -L "fixtures/_validations/$day" ]]
@@ -182,6 +245,9 @@ jobs:
           if [[ ! -e "$attestation" && ! -L "$attestation" ]]; then
             mkdir -p "$attestation"
             cp ../packaged/completion.json "$attestation/"
+            if [[ -f ../packaged/coverage.json ]]; then
+              cp ../packaged/coverage.json "$attestation/"
+            fi
             if [[ -f ../packaged/shf-execution-report.json ]]; then
               cp ../packaged/shf-execution-report.json "$attestation/"
             fi

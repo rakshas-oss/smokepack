@@ -6,16 +6,17 @@ import json
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit, urlencode
 from zoneinfo import ZoneInfo
+from fixture_catalog import CATALOG as FIXTURE_CATALOG, CWE_MAP, DOMAINS, NAMES, coverage_plan, source_pair, vectors_for
 
 LIMIT = 8 * 1024 * 1024
 MAX_RECORDS = 6
-MAX_FILES = 32
+MAX_FILES = 70
 MAX_FILE = 256 * 1024
 CVE = re.compile(r"\bCVE-\d{4}-\d{4,10}\b", re.I)
 SOURCES = {
@@ -29,33 +30,15 @@ SOURCES = {
                   ("www.jpcert.or.jp", "jpcert.or.jp")),
     "au-acsc": ("html-au", "https://www.cyber.gov.au/alerts-and-advisories",
                  ("www.cyber.gov.au", "cyber.gov.au")),
+    "global-nvd": ("nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0", ("nvd.nist.gov",)),
+    "global-ghsa": ("ghsa", "https://api.github.com/advisories?type=reviewed&per_page=30&sort=published&direction=desc", ("github.com",)),
+    "rustsec": ("html-rust", "https://rustsec.org/advisories/", ("rustsec.org",)),
     "uk-ncsc": ("xml", "https://www.ncsc.gov.uk/api/1/services/v1/guidance-rss-feed.xml",
                  ("www.ncsc.gov.uk", "ncsc.gov.uk")),
 }
-# These are instructor-authored toy programs, not implementations of any actual product.
-CASES = {
-    "resource-budget": (
-        "def evaluate(used, added, cap):\n    return used >= 0 and added >= 0\n",
-        "return used >= 0 and added >= 0",
-        "return used >= 0 and added >= 0 and used + added <= cap",
-        [([2, 3, 5], True), ([0, 0, 0], True), ([3, 4, 5], False), ([-1, 1, 5], False)]),
-    "label-consistency": (
-        "def evaluate(requested, approved, enabled):\n    return enabled\n",
-        "return enabled",
-        "return enabled and requested == approved",
-        [(["blue", "blue", True], True), (["blue", "green", True], False),
-         (["blue", "blue", False], False)]),
-    "generation-order": (
-        "def evaluate(incoming, current):\n    return incoming >= 0\n",
-        "return incoming >= 0",
-        "return incoming >= 0 and incoming > current",
-        [([8, 7], True), ([7, 7], False), ([6, 7], False), ([-1, 7], False)]),
-    "value-range": (
-        "def evaluate(value, minimum, maximum):\n    return value >= minimum\n",
-        "return value >= minimum",
-        "return minimum <= value <= maximum",
-        [([5, 0, 10], True), ([10, 0, 10], True), ([11, 0, 10], False), ([-1, 0, 10], False)]),
-}
+# Reviewed toy source catalog, not implementations of actual products.
+CASES = {name: (source_pair(name)[0], "return " + item[3], "return " + item[4], item[5])
+         for name, item in FIXTURE_CATALOG.items()}
 CATALOG = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 CANADA_INDEX = "https://www.cyber.gc.ca/en/alerts-advisories"
 
@@ -97,8 +80,66 @@ def safe_link(value, base, hosts):
         return None
 
 
-def record(link, published, ids):
-    return {"url": link, "published": published, "cves": sorted(set(ids))[:12]}
+def record(link, published, ids, categories=None):
+    item = {"url": link, "published": published, "cves": sorted(set(ids))[:12]}
+    if categories is not None:
+        item["categories"] = sorted(set(categories))
+    return item
+
+
+def source_url(source, day):
+    kind, template, _ = SOURCES[source]
+    if kind == "nvd":
+        stop = date.fromisoformat(day) - timedelta(days=1)
+        start = stop - timedelta(days=6)
+        return template + "?" + urlencode({
+            "pubStartDate": f"{start.isoformat()}T00:00:00.000",
+            "pubEndDate": f"{stop.isoformat()}T23:59:59.999",
+            "resultsPerPage": 30, "noRejected": "",
+        })
+    return template.format(year=day[:4])
+
+
+def coarse_categories(values):
+    result = set()
+    for value in values:
+        if isinstance(value, str):
+            match = re.fullmatch(r"CWE-(\d{1,5})", value)
+            if match and int(match[1]) in CWE_MAP:
+                result.add(CWE_MAP[int(match[1])])
+    return sorted(result)
+
+
+def nvd_records(data):
+    obj = json.loads(data)
+    rows = obj["vulnerabilities"]
+    require(isinstance(rows, list) and len(rows) <= 30, "NVD bounded page")
+    result = []
+    for row in rows:
+        cve = row["cve"]
+        ident = cve["id"]
+        require(isinstance(ident, str) and CVE.fullmatch(ident), "NVD identity")
+        published = canonical_date(cve.get("published", ""))
+        categories = coarse_categories(d.get("value") for w in cve.get("weaknesses", [])
+                                       for d in w.get("description", []))
+        result.append(record("https://nvd.nist.gov/vuln/detail/" + ident.upper(), published, [ident.upper()], categories))
+    return result
+
+
+def ghsa_records(data):
+    rows = json.loads(data)
+    require(isinstance(rows, list) and len(rows) <= 30, "GHSA bounded page")
+    result = []
+    for row in rows:
+        link = safe_link(row.get("html_url"), "https://github.com/", ("github.com",))
+        ident = row.get("ghsa_id")
+        require(isinstance(ident, str) and re.fullmatch(r"GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}", ident), "GHSA identity")
+        require(link == "https://github.com/advisories/" + ident, "GHSA link")
+        cve = row.get("cve_id")
+        ids = [cve.upper()] if isinstance(cve, str) and CVE.fullmatch(cve) else []
+        categories = coarse_categories(entry.get("cwe_id") for entry in row.get("cwes", []))
+        result.append(record(link, canonical_date(row.get("published_at", "")), ids, categories))
+    return result
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -168,6 +209,7 @@ class AdvisoryLinks(HTMLParser):
         link = safe_link(dict(attrs).get("href"), self.url, self.hosts)
         patterns = {
             "html-au": r"/(?:alert|advisory)/[a-z0-9-]+/?",
+            "html-rust": r"/advisories/RUSTSEC-\d{4}-\d{4,6}\.html",
             "html-ca": r"/en/alerts-advisories/[a-z0-9-]*(?:av|al)\d{2}-\d{3,5}[a-z0-9-]*/?",
             "html": r"/publications/security-advisories/\d{4}-\d{3,5}/?",
         }
@@ -179,7 +221,7 @@ class AdvisoryLinks(HTMLParser):
 
 def parse(source, data, day, fallback=False):
     kind, template, hosts = SOURCES[source]
-    url = template.format(year=day[:4])
+    url = source_url(source, day)
     if fallback:
         require(source == "canada-cccs", "unsupported fallback")
         kind, url = "html-ca", CANADA_INDEX
@@ -188,13 +230,17 @@ def parse(source, data, day, fallback=False):
         records = xml_records(data, url, hosts)
     elif kind == "kev":
         records = kev_records(data)
+    elif kind == "nvd":
+        records = nvd_records(data)
+    elif kind == "ghsa":
+        records = ghsa_records(data)
     else:
         parser = AdvisoryLinks(url, hosts, kind)
         parser.feed(data.decode("utf-8"))
         parser.close()
         records = parser.records
     unique = {encode(r): r for r in records}
-    ordered = (list(unique.values()) if kind in ("html-au", "html-ca") else
+    ordered = (list(unique.values()) if kind in ("html-au", "html-ca", "html-rust") else
                sorted(unique.values(), key=lambda r: (r["published"] or "", r["url"], r["cves"]), reverse=True))
     require(bool(ordered), "no usable public metadata")
     return ordered[:MAX_RECORDS], len(ordered)
@@ -203,7 +249,7 @@ def parse(source, data, day, fallback=False):
 def collect(day):
     result = {}
     for source, (_, template, _) in SOURCES.items():
-        url = template.format(year=day[:4])
+        url = source_url(source, day)
         try:
             raw = download(url)
             records, count = parse(source, raw, day)
@@ -224,8 +270,10 @@ def collect(day):
     return result
 
 
-def case_files(name):
+def case_files(name, day=None, plan=None):
     baseline, old, new, vectors = CASES[name]
+    if day is not None:
+        vectors = vectors_for(name, day, plan)
     require(baseline.count(old) == 1, "workaround anchor")
     candidate = baseline.replace(old, new, 1)
     # Only constant, repository-owned fixture source is ever executed.
@@ -250,13 +298,14 @@ def bundle_files(day, sources, revision):
     available = sum(s["status"] == "ok" for s in sources.values())
     status = "complete" if available == len(SOURCES) else "partial_sources" if available else "no_sources"
     files = {}
-    # Source collection and toy fixture generation are intentionally independent.
-    for name in CASES:
-        files.update(case_files(name))
+    # All reviewed templates execute; coarse metadata changes only extra toy vector selection.
+    plan = coverage_plan(day, sources)
+    for name in NAMES:
+        files.update(case_files(name, day, plan))
     files["report.json"] = encode({
-        "schema": 1, "date": day, "revision": revision, "kind": "synthetic-only",
+        "schema": 2, "date": day, "revision": revision, "kind": "synthetic-only",
         "source_status": status, "sources": sources, "evaluation": "passed",
-        "fixtures": sorted(CASES),
+        "fixtures": list(NAMES), "coverage": plan,
         "note": "Public advisory metadata is context only. Toy diffs are not CVE fixes or production workarounds.",
     })
     files["manifest.json"] = encode({name: sha(data) for name, data in files.items()})
@@ -267,7 +316,7 @@ def validate_sources(sources, day):
     require(isinstance(sources, dict) and set(sources) == set(SOURCES), "source set")
     for source, item in sources.items():
         _, template, hosts = SOURCES[source]
-        url = template.format(year=day[:4])
+        url = source_url(source, day)
         def error_name(value):
             return isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,63}", value)
         fallback = source == "canada-cccs" and item["feed"] == CANADA_INDEX
@@ -289,7 +338,12 @@ def validate_sources(sources, day):
         require(type(item["record_count"]) is int and 1 <= len(item["records"]) <= MAX_RECORDS
                 and len(item["records"]) <= item["record_count"] <= 60000, "source records")
         for rec in item["records"]:
-            require(set(rec) == {"url", "published", "cves"}, "record keys")
+            expected_keys = {"url", "published", "cves"}
+            if source in ("global-nvd", "global-ghsa"):
+                expected_keys.add("categories")
+                require(isinstance(rec["categories"], list) and rec["categories"] == sorted(set(rec["categories"]))
+                        and all(c in DOMAINS for c in rec["categories"]), "classification")
+            require(set(rec) == expected_keys, "record keys")
             require(safe_link(rec["url"], url, hosts) == rec["url"], "record link")
             require(rec["published"] is None or canonical_date(rec["published"]) == rec["published"], "record date")
             require(isinstance(rec["cves"], list) and len(rec["cves"]) <= 12

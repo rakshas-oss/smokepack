@@ -3,8 +3,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from datetime import date
 
-from compile_fixtures import NAMES, SOURCE, module, tensor
+from compile_fixtures import SOURCE, module, tensor
+from fixture_catalog import DOMAIN, DOMAINS, names_for
 
 MAX_JSON = 256 * 1024
 
@@ -28,8 +30,9 @@ def encoded(data):
     return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
 
 
-def package(bundle, compiled, native, output, native_status, workflow_run):
+def package(bundle, compiled, native, output, native_status, workflow_run, platform_status="not-run", platform_dir=None):
     source = load(bundle / "report.json")
+    names = names_for(source)
     manifest = load(bundle / "manifest.json")
     compile_report = load(compiled / "compile-report.json")
     host = load(compiled / "execution-report.json")
@@ -37,7 +40,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
     for report in (compile_report, host):
         need(report["fixture_date"] == source["date"] and report["generator_revision"] == source["revision"]
              and report["archive_manifest_sha256"] == digest, "report identity mismatch")
-        need([f["fixture_id"] for f in report["fixtures"]] == list(NAMES), "unexpected fixture IDs")
+        need([f["fixture_id"] for f in report["fixtures"]] == names, "unexpected fixture IDs")
     need(host["execution"]["result"] == "passed" and host["execution"]["runtime"] == "Node.js WebAssembly", "host execution incomplete")
     if native_status == "passed":
         need(native is not None, "native report required")
@@ -46,13 +49,13 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
              and shf["runtime_revision"] == "a0483f61f71d86e5b5da58c771e4b99cce834769"
              and shf["fixture_date"] == source["date"] and shf["archive_manifest_sha256"] == digest,
              "native identity mismatch")
-        need([f["fixture_id"] for f in shf["fixtures"]] == list(NAMES), "native fixture set mismatch")
+        need([f["fixture_id"] for f in shf["fixtures"]] == names, "native fixture set mismatch")
     else:
         need(native is None, "unexpected native evidence")
         shf = None
     files = {}
     details = []
-    for i, name in enumerate(NAMES):
+    for i, name in enumerate(names):
         archived = bundle / "fixtures" / name
         c, h = compile_report["fixtures"][i], host["fixtures"][i]
         for variant, original in zip(("baseline", "workaround"), SOURCE[name]):
@@ -94,7 +97,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
                  and result["workaround_passed"] == result["vector_count"] == len(vectors)
                  and result["failed_probe_preserved_baseline"] is True and result["signed_activation"] is True
                  and result["replay_rejected"] is True and result["active_generation"] == 2, "native activation checks")
-        details.append({"fixture_id": name, "baseline_passed": baseline_pass,
+        details.append({"fixture_id": name, "domain": DOMAIN[name], "baseline_passed": baseline_pass,
                         "workaround_passed": len(vectors), "vectors": len(vectors), "artifacts": c["compiled"]})
     files["compile-report.json"] = encoded(compile_report)
     files["execution-report.json"] = encoded(host)
@@ -104,7 +107,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
         files["shf-execution-report.json"] = encoded(shf)
     total = sum(f["vectors"] for f in details)
     baseline = sum(f["baseline_passed"] for f in details)
-    need(host["execution"]["fixture_count"] == len(NAMES) and host["execution"]["vector_count"] == total
+    need(host["execution"]["fixture_count"] == len(names) and host["execution"]["vector_count"] == total
          and host["execution"]["baseline_passed"] == baseline and host["execution"]["workaround_passed"] == total,
          "aggregate host counts")
     completion = {
@@ -113,11 +116,56 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
         "native_shf_status": native_status, "production_deployed": False,
         "source_status": source["source_status"], "generator_revision": source["revision"],
         "source_manifest_sha256": digest, "workflow_run": workflow_run,
-        "fixture_count": len(NAMES), "compiled_artifact_count": 2 * len(NAMES),
+        "fixture_count": len(names), "compiled_artifact_count": 2 * len(names),
         "baseline_passed": baseline, "workaround_passed": total, "vector_count": total,
         "fixtures": details,
         "note": "Completion means synthetic candidate production and host-WASM regression evaluation; never authorizes a real product patch."
     }
+    platforms = {"ubuntu-latest": "Linux", "windows-latest": "Windows", "macos-latest": "Darwin"}
+    platform_reports = {}
+    if platform_status == "passed":
+        need(platform_dir is not None, "platform evidence required")
+        for runner, system in platforms.items():
+            report = load(platform_dir / ("smokepack-platform-" + runner) / "platform-report.json")
+            need(report["runner"] == runner and report["system"] == system
+                 and report["result"] == "passed" and report["source_manifest_sha256"] == digest
+                 and report["fixture_count"] == len(names) and report["vector_count"] == total
+                 and report["baseline_passed"] == baseline and report["workaround_passed"] == total
+                 and report["fixture_artifacts"] == {f["fixture_id"]: f["artifacts"] for f in details},
+                 "platform evidence mismatch")
+            platform_reports[runner] = report
+            files[f"platforms/{runner}.json"] = encoded(report)
+    else:
+        need(platform_dir is None, "unexpected platform evidence")
+    completion["platform_matrix_status"] = platform_status
+    if source["schema"] == 2:
+        sources = source["sources"]
+        freshness = {}
+        for name, item in sources.items():
+            dates = [r["published"] for r in item.get("records", []) if r["published"]]
+            latest = max(dates) if dates else None
+            freshness[name] = {"status": item["status"], "latest_reported_date": latest,
+                               "sample_age_days": (date.fromisoformat(source["date"]) - date.fromisoformat(latest)).days if latest else None}
+        coverage = {
+            "scope": "Defined synthetic predicate matrix, not product security coverage",
+            "sources": {"configured": len(source["sources"]),
+                        "responded": sum(x["status"] == "ok" for x in source["sources"].values()), "freshness": freshness},
+            "classification": source["coverage"],
+            "domains": {d: {"planned": sum(DOMAIN[n] == d for n in names),
+                            "host_passed": sum(f["domain"] == d for f in details),
+                            "native_passed": sum(f["domain"] == d for f in details) if shf else 0}
+                        for d in DOMAINS},
+            "fixture_catalog": {"planned": len(names), "host_passed": len(details),
+                               "native_passed": len(details) if shf else 0},
+            "execution": {"host_wasm": "passed", "native_shf": native_status,
+                          "host_vectors_passed": total, "total_vectors": total},
+            "platforms": {"matrix_status": platform_status, "planned": list(platforms),
+                          "verified": sorted(platform_reports)},
+            "limitations": ["Predicate models only: no physical accelerators, live networking, concurrent workload or real sandbox escape testing.",
+                            "Source ingestion is a bounded sample, not complete advisory enumeration."]
+        }
+        files["coverage.json"] = encoded(coverage)
+        completion["coverage"] = coverage
     files["completion.json"] = encoded(completion)
     files["README.md"] = (
         "# Completed synthetic fixture production\n\n"
@@ -134,7 +182,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run):
         target = output / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    print(f"{source['date']}: {len(NAMES)} synthetic fixtures, {total}/{total} candidate vectors; native SHF {native_status}")
+    print(f"{source['date']}: {len(names)} synthetic fixtures, {total}/{total} candidate vectors; native SHF {native_status}")
 
 
 def main():
@@ -145,10 +193,12 @@ def main():
     p.add_argument("--native-report", type=Path)
     p.add_argument("--native-status", choices=["pending", "passed", "failed", "cancelled", "skipped"], required=True)
     p.add_argument("--workflow-run", required=True)
+    p.add_argument("--platform-status", choices=["not-run", "passed", "failed", "cancelled", "skipped"], default="not-run")
+    p.add_argument("--platform-dir", type=Path)
     a = p.parse_args()
     if not a.workflow_run.isdecimal() or not 1 <= len(a.workflow_run) <= 24:
         raise ValueError("invalid workflow run identifier")
-    package(a.bundle, a.compiled, a.native_report, a.output, a.native_status, a.workflow_run)
+    package(a.bundle, a.compiled, a.native_report, a.output, a.native_status, a.workflow_run, a.platform_status, a.platform_dir)
 
 
 if __name__ == "__main__":

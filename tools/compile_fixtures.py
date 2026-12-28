@@ -3,31 +3,14 @@ import argparse
 import ast
 import hashlib
 import json
+import sys
 from pathlib import Path
 
-NAMES = ("generation-order", "label-consistency", "resource-budget", "value-range")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from fixture_catalog import CATALOG, NAMES, DESCRIPTIONS, names_for, source_pair
+
 LABELS = {"blue": 1, "green": 2}
-# The only accepted source text is the original, reviewed toy fixture code.
-SOURCE = {
-    "generation-order": (
-        "def evaluate(incoming, current):\n    return incoming >= 0\n",
-        "def evaluate(incoming, current):\n    return incoming >= 0 and incoming > current\n"),
-    "label-consistency": (
-        "def evaluate(requested, approved, enabled):\n    return enabled\n",
-        "def evaluate(requested, approved, enabled):\n    return enabled and requested == approved\n"),
-    "resource-budget": (
-        "def evaluate(used, added, cap):\n    return used >= 0 and added >= 0\n",
-        "def evaluate(used, added, cap):\n    return used >= 0 and added >= 0 and used + added <= cap\n"),
-    "value-range": (
-        "def evaluate(value, minimum, maximum):\n    return value >= minimum\n",
-        "def evaluate(value, minimum, maximum):\n    return minimum <= value <= maximum\n"),
-}
-DESCRIPTIONS = {
-    "generation-order": "Monotonic generation acceptance: reject equal and earlier generations.",
-    "label-consistency": "Toy label equality: an enabled request must match its approved label.",
-    "resource-budget": "Bounded resource admission: nonnegative increments must fit the declared budget.",
-    "value-range": "Closed numeric interval: accept values only between minimum and maximum.",
-}
+SOURCE = {name: source_pair(name) for name in NAMES}
 
 
 def digest(data):
@@ -76,7 +59,7 @@ def module(source):
             parts = [boolean(n) for n in node.values]
             return parts[0] + b"".join(p + b"\x71" for p in parts[1:])
         if isinstance(node, ast.Compare):
-            codes = {ast.Eq: 0x51, ast.Gt: 0x55, ast.LtE: 0x57, ast.GtE: 0x59}
+            codes = {ast.Eq: 0x51, ast.Gt: 0x55, ast.LtE: 0x57, ast.GtE: 0x59, ast.Lt: 0x53}
             left = node.left
             parts = []
             for op, right in zip(node.ops, node.comparators):
@@ -104,7 +87,7 @@ def tensor(fixture, args):
         if len(args) != 3 or args[0] not in LABELS or args[1] not in LABELS or type(args[2]) is not bool:
             raise ValueError("unsupported label fixture vector")
         return [LABELS[args[0]], LABELS[args[1]], int(args[2])]
-    if len(args) != (2 if fixture == "generation-order" else 3):
+    if fixture not in CATALOG or len(args) != len(CATALOG[fixture][2].split(", ")):
         raise ValueError("unexpected arity")
     if any(type(x) is not int or not -(2**30) <= x <= 2**30 for x in args):
         raise ValueError("out of toy integer domain")
@@ -120,7 +103,7 @@ def main():
     report = json.loads((opts.archive / "report.json").read_text())
     expected = json.loads((opts.archive / "manifest.json").read_text())
     fixtures = []
-    for fixture in NAMES:
+    for fixture in names_for(report):
         path = opts.archive / "fixtures" / fixture
         compiled = {}
         for n, original in zip(("baseline", "workaround"), SOURCE[fixture]):
@@ -147,7 +130,7 @@ def main():
     output = {"schema": 1, "fixture_date": report["date"], "generator_revision": report["revision"],
               "archive_manifest_sha256": digest((opts.archive / "manifest.json").read_bytes()),
               "target": "host-wasm-shf-abi", "fixtures": fixtures,
-              "limits": "Four fixed toy fixtures; i64 cells, bounded input domain, two enumerated labels, no imports."}
+              "limits": "Reviewed toy predicates; i64 cells, bounded input domain, two enumerated labels, no imports."}
     (opts.out / "compile-report.json").write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
 
 
