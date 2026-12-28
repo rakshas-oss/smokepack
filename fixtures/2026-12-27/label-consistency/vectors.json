@@ -1,0 +1,32 @@
+[
+  {
+    "args": [
+      "blue",
+      "blue",
+      true
+    ],
+    "baseline": true,
+    "expected": true,
+    "workaround": true
+  },
+  {
+    "args": [
+      "blue",
+      "green",
+      true
+    ],
+    "baseline": true,
+    "expected": false,
+    "workaround": false
+  },
+  {
+    "args": [
+      "blue",
+      "blue",
+      false
+    ],
+    "baseline": false,
+    "expected": false,
+    "workaround": false
+  }
+]
