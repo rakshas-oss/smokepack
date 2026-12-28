@@ -1,0 +1,2 @@
+def evaluate(offset, elements, capacity):
+    return offset >= 0 and elements >= 0 and offset + elements <= capacity
