@@ -14,7 +14,7 @@ Smokepack follows public security advisories, prioritizes those rated critical b
 | Understand the 16 example tests | [Fixture guide](docs/fixture-guide.md) |
 | Reproduce or verify the results | [Technical reference](docs/technical-reference.md) |
 
-## What happens every day?
+## What happens every six hours?
 
 1. **Collect** a bounded sample from 14 official advisory queries, including the Canadian Centre for Cyber Security, CISA, NIST NVD, GitHub and international sources.
 2. **Prioritize** published critical severity using explicit ratings or CVSS version 3/4 scores of 9.0–10.0. Unrated items remain unknown. Known exploitation alone does not establish critical severity.
@@ -22,7 +22,7 @@ Smokepack follows public security advisories, prioritizes those rated critical b
 4. **Validate** each baseline and candidate. Compile both versions into WebAssembly (WASM) and independently replay the tests on Linux, macOS and Windows. A separate Linux job checks test-only signed activation through the YuKKi-OS Security Hypercompiler Fabric (SHF).
 5. **Archive** the human-readable results, machine-readable evidence, example diffs, test vectors, compiled modules and integrity hashes. Older results are preserved.
 
-Scheduled for **3:17 a.m. Toronto time every day**; GitHub may delay scheduled jobs. The workflow also supports manual runs. 
+Scheduled four times daily at **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**; GitHub may delay scheduled jobs. The workflow also supports manual runs. 
 
 ## How to read the results
 
