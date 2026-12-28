@@ -4,7 +4,7 @@
 
 Smokepack collects public vulnerability advisories, highlights critical issues and known exploitation, and tests small examples of defensive fixes. It helps users understand vulnerabilities, review security updates and independently inspect the evidence.
 
-It does not scan live systems, create product-specific exploits, or install vendor patches.
+It also exports private, real Git patch candidates from maintainer-reviewed fixes for authorized Rakshas-OSS local checkouts. It does not scan live systems, create product-specific exploits or install patches.
 
 ## Start here
 
@@ -13,6 +13,7 @@ It does not scan live systems, create product-specific exploits, or install vend
 | See the latest results | [Latest archived run](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md) |
 | Understand a vulnerability and its correction | [Fixture guide](docs/fixture-guide.md) |
 | Look up a CVE and plan a production patch | [User guide](docs/user-guide.md#2-plan-a-production-security-update) |
+| Export a real Git patch from a reviewed fix | [Production patch candidates](docs/production-patches.md) |
 | Review selected source files associated with a CVE | [Local source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) |
 | Ask an OpenAI model to help interpret the evidence | [Optional AI-assisted review](docs/user-guide.md#6-optional-openai-assisted-review) |
 | Run Smokepack yourself | [Quick start](docs/user-guide.md#3-run-smokepack-locally) |
@@ -30,15 +31,16 @@ It does not scan live systems, create product-specific exploits, or install vend
 
 The pipeline is scheduled four times daily: **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**. GitHub may delay a scheduled run. See [workflow status](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml) or [archive history](https://github.com/rakshas-oss/smokepack/tree/archive).
 
-## Three user guidance modes
+## User guidance and patch preparation
 
 | Mode | What you get |
 | --- | --- |
 | Vulnerability demonstration | A safe, synthetic example showing why an incomplete rule fails and whether the corrected example meets its test expectations. |
 | Production remediation guidance | Archived CVE information, publisher references, remediation deadlines when available, and an operator checklist for a vendor-supported update. |
 | Local source-code review | Inspect explicitly selected local source files and compare them with an optional vendor-fixed reference; mark changed source ranges for authorized review. |
+| Production patch candidate | Export selected, reviewed changes from an exact local fixed commit into a private Git patch, with an application check and integrity record. |
 
-All modes read a verified local bundle or compatible completed package. The source-review mode also reads explicitly selected local source files without uploading or executing them by default. Optional OpenAI assistance is an explicit external API request; source text is sent only with a separate consent flag. No mode scans a target, downloads a product patch, or authorizes deployment. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
+The guidance modes read a verified local bundle or compatible completed package; the production exporter works from local Git commits and can optionally verify an archive for advisory context. The source-review mode also reads explicitly selected local source files without uploading or executing them by default. Optional OpenAI assistance is an explicit external API request; source text is sent only with a separate consent flag. No mode scans a target, downloads a product patch, or authorizes deployment. Production candidates are local-only and require separate build, review and staging approval. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
 
 ## How the ecosystem fits together
 

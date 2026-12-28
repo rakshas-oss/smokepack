@@ -64,7 +64,7 @@ The output contains the snapshot date, matching sampled publisher references, of
 5. Prepare a change window, acceptance criteria, monitoring and a tested vendor-supported recovery plan. Obtain the appropriate authorization.
 6. Have the authorized operator apply the change according to vendor instructions. Verify the installed version and service health; record the result and residual risk.
 
-Smokepack does not determine whether your assets are affected, identify a guaranteed fixed version, or generate/apply product-specific patches. Its archived advisory data can be older than the vendor's current guidance. The output explicitly leaves applicability unknown and deployment unauthorized. Keep asset inventories and change records private.
+Smokepack does not determine whether your assets are affected or identify a guaranteed fixed version. For an authorized Rakshas-OSS local checkout with an explicitly reviewed fixed commit, the separate [production patch exporter](production-patches.md) can generate a real Git candidate and check that it applies; it does not automatically apply or deploy it. Its archived advisory data can be older than the vendor's current guidance. The output explicitly leaves applicability unknown and deployment unauthorized. Keep asset inventories and change records private.
 
 ## 3. Run Smokepack locally
 
