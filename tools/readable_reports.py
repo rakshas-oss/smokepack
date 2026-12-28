@@ -15,6 +15,7 @@ DOMAINS = {
 }
 SOURCES = {
     "canada-cccs": "Canada — Cyber Centre", "us-cisa-kev": "US — CISA Known Exploited Vulnerabilities",
+    "us-cisa-advisories": "US — CISA cybersecurity advisories",
     "eu-cert": "EU — CERT-EU", "jp-jpcert": "Japan — JPCERT/CC",
     "au-acsc": "Australia — Cyber Security Centre", "uk-ncsc": "UK — NCSC",
     "global-cve-program": "CVE Program", "eu-enisa-euvd": "EU — ENISA EUVD",
@@ -43,7 +44,7 @@ PURPOSES = {
     "buffer-capacity": "Keep a modeled element range inside its capacity.",
 }
 STATUS = {"passed": "Passed", "failed": "Failed", "pending": "Pending",
-          "cancelled": "Cancelled", "skipped": "Skipped", "not-run": "Not run",
+          "cancelled": "Cancelled", "abandoned": "Abandoned (incomplete)", "skipped": "Skipped", "not-run": "Not run",
           "ok": "Responded", "unavailable": "Unavailable",
           "complete": "All queries responded", "partial_sources": "Some queries unavailable",
           "no_sources": "No queries responded"}
@@ -76,6 +77,14 @@ def summary(report):
                 f"| Confirmed critical records | {plan['critical_records']} |",
                 f"| Distinct critical CVE identifiers | {plan['distinct_critical_cves']} |",
                 f"| Critical records without a category mapping | {plan['critical_unclassified_records']} |"]
+    kev = report.get("kev")
+    if kev:
+        out += [f"| CISA KEV records retained | {kev['retained_count']}/{kev['catalog_count']} |",
+                f"| Known ransomware campaign use | {kev['ransomware_counts'].get('Known', 0)} |",
+                f"| CISA forensic triage indicated | {kev['forensic_triage_counts'].get('Yes', 0)} |",
+                f"| Local urgent-review candidates | {kev['local_review_counts'].get('urgent-review', 0)} |"]
+    else:
+        out.append("| Complete KEV ledger | Unavailable or legacy sample |")
     out.append("| Production deployment | None |")
     return out
 
@@ -125,6 +134,10 @@ def package_readme(report, sources, has_critical):
             "- [Integrity manifest](manifest.json) (SHA-256 hashes of the rest of this package)"]
     if "coverage" in report:
         out.append("- [Coverage and source availability](coverage.json)")
+    if report.get("kev"):
+        out += ["- [Complete normalized CISA KEV ledger](kev-ledger.json)",
+                "- [KEV risk and deadline evidence](kev-risk-report.json)",
+                "Review tiers are local metadata-only priorities; they do not establish asset applicability or CISA SSVC decisions."]
     if has_critical:
         out.append("- [Critical advisory identifiers, publisher links and severity evidence](critical-feed-report.json)")
     if report["native_shf_status"] == "passed":
@@ -170,6 +183,10 @@ def archive_latest(report, package_path):
         raise ValueError("invalid archive run identifier")
     day = report["date"]
     links = [f"[Completion evidence]({package_path}/completion.json)", f"[Integrity manifest]({package_path}/manifest.json)"]
+    if report.get("kev"):
+        links.append(f"[Complete KEV ledger]({package_path}/kev-ledger.json)")
+        links.append(f"[KEV risk report]({package_path}/kev-risk-report.json)")
+        links.append("[KEV change history](kev/LATEST.json)")
     if "coverage" in report:
         links.append(f"[Coverage report]({package_path}/coverage.json)")
     if report.get("coverage", {}).get("critical_feed_report") == "critical-feed-report.json":

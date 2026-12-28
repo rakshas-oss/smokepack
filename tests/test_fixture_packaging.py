@@ -41,7 +41,7 @@ class FixturePackagingTests(unittest.TestCase):
             readme = (out / "README.md").read_text()
             self.assertIn("No queries responded", readme)
             self.assertIn("Native YuKKi-OS SHF validation (Linux) | Pending", readme)
-            self.assertIn("Feed queries responding | 0/14", readme)
+            self.assertIn("Feed queries responding | 0/15", readme)
             self.assertIn("Critical advisory identifiers", readme)
             self.assertNotIn("[Native Security Hypercompiler Fabric execution evidence]", readme)
             manifest = json.loads((out / "manifest.json").read_text())

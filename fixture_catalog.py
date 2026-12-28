@@ -44,10 +44,10 @@ DOMAIN = {name: value[0] for name, value in CATALOG.items()}
 DESCRIPTIONS = {name: value[1] for name, value in CATALOG.items()}
 # Coarse official weakness classifications; unmapped values are explicitly unclassified.
 CWE_DOMAINS = {
-    "memory": {119, 125, 126, 127, 129, 190, 191, 415, 416, 476, 787},
+    "memory": {119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 170, 188, 189, 190, 191, 415, 416, 457, 476, 562, 763, 786, 787, 824, 825, 826},
     "concurrency": {362, 364, 367, 413, 667, 833},
-    "identity": {252, 287, 288, 290, 306, 521, 613, 862, 863},
-    "network": {20, 130, 294, 319, 400, 770},
+    "identity": {252, 287, 288, 289, 290, 294, 295, 306, 307, 521, 522, 613, 639, 798, 862, 863, 1390},
+    "network": {20, 128, 130, 319, 400, 404, 770, 789, 834},
     "wasm": {250, 269, 284, 732},
     "distributed": {345, 346, 354, 662},
     "dependency": {494, 829, 1104, 1329},

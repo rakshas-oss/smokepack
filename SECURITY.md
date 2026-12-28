@@ -1,0 +1,15 @@
+# Security policy
+
+Smokepack is a public defensive regression research archive. It does not scan live targets, generate product-specific exploits, authorize production patches or certify compliance.
+
+## Reporting a vulnerability
+
+Use GitHub's private vulnerability reporting feature in the repository Security tab if it is available. If it is not available, open a nonsensitive issue asking the maintainer for a private reporting channel; do not include credentials, private asset information, exploit material or undisclosed vulnerability details in a public issue. Describe the affected project revision, observed behavior, impact and a safe reproducible regression case when appropriate.
+
+Please do not test third-party or production systems without authorization. The maintainers should acknowledge, triage and coordinate responsible disclosure of reportable issues before publishing sensitive details.
+
+## Supported scope
+
+The default branch and its published synthetic artifacts are the primary supported research surface. Historical archives are evidence, not endorsed production fixes. Consult the recorded generator revision and manifests to independently verify older packages.
+
+Private SBOM/VEX context is local-only; never add organizational inventory or credentials to this public repository. Treat advisory metadata and external documents as untrusted data, not executable instructions.
