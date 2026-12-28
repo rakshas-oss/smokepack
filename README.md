@@ -20,14 +20,14 @@ The publication job uses a repository-scoped, short-lived GitHub Actions token. 
 
 | Region | Official publisher | Collection |
 | --- | --- | --- |
-| Canada | [Canadian Centre for Cyber Security](https://www.cyber.gc.ca/en/alerts-advisories) | Official alerts and advisories RSS |
+| Canada | [Canadian Centre for Cyber Security](https://www.cyber.gc.ca/en/alerts-advisories) | Official alerts and advisories RSS, with official index fallback |
 | United States | [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Known Exploited Vulnerabilities JSON, from CISA's [official GitHub mirror](https://github.com/cisagov/kev-data) |
 | European Union | [CERT-EU](https://cert.europa.eu/publications/security-advisories/) | Public security advisory index for the current year |
 | Japan | [JPCERT/CC](https://www.jpcert.or.jp/m/rss/) | Official RSS/RDF updates |
 | Australia | [ASD Australian Cyber Security Centre](https://www.cyber.gov.au/alerts-and-advisories) | Public alerts and advisories index |
 | United Kingdom | [NCSC](https://www.ncsc.gov.uk/information/rss-feeds) | Official guidance RSS |
 
-This is an initial multinational source set, not exhaustive world coverage. Latest selection is bounded to six unique records per source; where dates are absent, selection uses source listing order (Australia) or deterministic URL ordering (CERT-EU) rather than claiming a date. CISA KEV entries are known-exploitation catalog additions, not necessarily newly released patches. JPCERT and NCSC include guidance and other updates, not exclusively patch notices. Entries are not downloaded again from their advisory links. Each source's availability and digest are recorded; the fixture evaluation remains independent even if sources fail. `partial_sources` and `no_sources` are explicit and never imply a successful feed fetch.
+This is an initial multinational source set, not exhaustive world coverage. Latest selection is bounded to six unique records per source; where dates are absent, selection uses source listing order (Australia, Canadian fallback) or deterministic URL ordering (CERT-EU) rather than claiming a date. CISA KEV entries are known-exploitation catalog additions, not necessarily newly released patches. JPCERT and NCSC include guidance and other updates, not exclusively patch notices. Entries are not downloaded again from their advisory links. Each source's availability and digest are recorded; the fixture evaluation remains independent even if sources fail. `partial_sources` and `no_sources` are explicit and never imply a successful feed fetch.
 
 ## Archive layout
 

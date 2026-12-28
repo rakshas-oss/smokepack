@@ -57,6 +57,7 @@ CASES = {
         [([5, 0, 10], True), ([10, 0, 10], True), ([11, 0, 10], False), ([-1, 0, 10], False)]),
 }
 CATALOG = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+CANADA_INDEX = "https://www.cyber.gc.ca/en/alerts-advisories"
 
 
 def require(condition, message):
@@ -165,16 +166,23 @@ class AdvisoryLinks(HTMLParser):
         if tag != "a":
             return
         link = safe_link(dict(attrs).get("href"), self.url, self.hosts)
-        pattern = (r"/(?:alert|advisory)/[a-z0-9-]+/?" if self.kind == "html-au"
-                   else r"/publications/security-advisories/\d{4}-\d{3,5}/?")
+        patterns = {
+            "html-au": r"/(?:alert|advisory)/[a-z0-9-]+/?",
+            "html-ca": r"/en/alerts-advisories/[a-z0-9-]*(?:av|al)\d{2}-\d{3,5}[a-z0-9-]*/?",
+            "html": r"/publications/security-advisories/\d{4}-\d{3,5}/?",
+        }
+        pattern = patterns[self.kind]
         if link and re.fullmatch(pattern, urlsplit(link).path):
             canonical = link.rstrip("/") + ("/" if self.kind == "html" else "")
             self.records.append(record(canonical, None, []))
 
 
-def parse(source, data, day):
+def parse(source, data, day, fallback=False):
     kind, template, hosts = SOURCES[source]
     url = template.format(year=day[:4])
+    if fallback:
+        require(source == "canada-cccs", "unsupported fallback")
+        kind, url = "html-ca", CANADA_INDEX
     require(len(data) <= LIMIT, "source byte limit")
     if kind == "xml":
         records = xml_records(data, url, hosts)
@@ -186,7 +194,7 @@ def parse(source, data, day):
         parser.close()
         records = parser.records
     unique = {encode(r): r for r in records}
-    ordered = (list(unique.values()) if kind == "html-au" else
+    ordered = (list(unique.values()) if kind in ("html-au", "html-ca") else
                sorted(unique.values(), key=lambda r: (r["published"] or "", r["url"], r["cves"]), reverse=True))
     require(bool(ordered), "no usable public metadata")
     return ordered[:MAX_RECORDS], len(ordered)
@@ -203,7 +211,16 @@ def collect(day):
                               "record_count": count, "records": records}
         except Exception as exc:
             # No untrusted exception text, payloads, or request headers in public output.
-            result[source] = {"status": "unavailable", "feed": url, "error": type(exc).__name__}
+            primary_error = type(exc).__name__
+            result[source] = {"status": "unavailable", "feed": url, "error": primary_error}
+            if source == "canada-cccs":
+                try:
+                    raw = download(CANADA_INDEX)
+                    records, count = parse(source, raw, day, fallback=True)
+                    result[source] = {"status": "ok", "feed": CANADA_INDEX, "sha256": sha(raw),
+                                      "record_count": count, "records": records, "primary_error": primary_error}
+                except Exception as fallback_error:
+                    result[source]["fallback_error"] = type(fallback_error).__name__
     return result
 
 
@@ -251,13 +268,23 @@ def validate_sources(sources, day):
     for source, item in sources.items():
         _, template, hosts = SOURCES[source]
         url = template.format(year=day[:4])
-        require(item["feed"] == url, "feed")
+        def error_name(value):
+            return isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,63}", value)
+        fallback = source == "canada-cccs" and item["feed"] == CANADA_INDEX
+        require(item["feed"] == url or fallback, "feed")
         if item["status"] == "unavailable":
-            require(set(item) == {"status", "feed", "error"} and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,63}", item["error"]),
-                    "source error")
+            allowed = {"status", "feed", "error"}
+            if source == "canada-cccs" and "fallback_error" in item:
+                allowed.add("fallback_error")
+                require(error_name(item["fallback_error"]), "fallback error")
+            require(not fallback and set(item) == allowed and error_name(item["error"]), "source error")
             continue
-        require(item["status"] == "ok" and set(item) == {"status", "feed", "sha256", "record_count", "records"},
-                "source status")
+        allowed = {"status", "feed", "sha256", "record_count", "records"}
+        if fallback:
+            allowed.add("primary_error")
+            require(error_name(item["primary_error"]), "primary error")
+            url = CANADA_INDEX
+        require(item["status"] == "ok" and set(item) == allowed, "source status")
         require(bool(re.fullmatch(r"[0-9a-f]{64}", item["sha256"])), "source digest")
         require(type(item["record_count"]) is int and 1 <= len(item["records"]) <= MAX_RECORDS
                 and len(item["records"]) <= item["record_count"] <= 60000, "source records")

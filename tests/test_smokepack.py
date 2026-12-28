@@ -72,6 +72,19 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 s.verify(path)
 
+    def test_canada_fallback(self):
+        def download(url):
+            if url == s.CANADA_INDEX:
+                return b'<a href="/en/alerts-advisories/example-av99-999">Example</a>'
+            raise TimeoutError()
+        with patch.object(s, "download", side_effect=download):
+            sources = s.collect(DAY)
+        ca = sources["canada-cccs"]
+        self.assertEqual(ca["status"], "ok")
+        self.assertEqual(ca["feed"], s.CANADA_INDEX)
+        self.assertEqual(ca["primary_error"], "TimeoutError")
+        s.validate_sources(sources, DAY)
+
     def test_all_fixture_controls(self):
         for name in s.CASES:
             files = s.case_files(name)
