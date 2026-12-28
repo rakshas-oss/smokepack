@@ -10,7 +10,8 @@ import smokepack
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from package_fixtures import package  # noqa: E402
+from package_fixtures import package, sha  # noqa: E402
+from readable_reports import archive_latest  # noqa: E402
 
 
 class FixturePackagingTests(unittest.TestCase):
@@ -37,6 +38,29 @@ class FixturePackagingTests(unittest.TestCase):
             self.assertTrue(all(v["planned"] == v["host_passed"] == 2 for v in report["coverage"]["domains"].values()))
             self.assertEqual(report["native_shf_status"], "pending")
             self.assertFalse(report["production_deployed"])
+            readme = (out / "README.md").read_text()
+            self.assertIn("No queries responded", readme)
+            self.assertIn("Native YuKKi-OS SHF validation (Linux) | Pending", readme)
+            self.assertIn("Feed queries responding | 0/14", readme)
+            self.assertIn("Critical advisory identifiers", readme)
+            self.assertNotIn("[Native Security Hypercompiler Fabric execution evidence]", readme)
+            manifest = json.loads((out / "manifest.json").read_text())
+            for item in report["fixtures"]:
+                name = item["fixture_id"]
+                path = f"{name}/README.md"
+                content = (out / path).read_bytes()
+                self.assertEqual(manifest[path], sha(content))
+                self.assertIn(f"]({path})", readme)
+                self.assertIn(b"candidate.diff", content)
+            self.assertEqual(manifest["README.md"], sha(readme.encode()))
+            latest = archive_latest(report, "fixtures/_runs/2026-12-27/1234-1")
+            self.assertIn("fixtures/_runs/2026-12-27/1234-1/README.md", latest)
+            self.assertIn("Pending", latest)
+            self.assertIn("None", latest)
+            with self.assertRaises(ValueError):
+                archive_latest(report, "fixtures/_runs/2026-12-27/9999-1")
+            with self.assertRaises(ValueError):
+                archive_latest(report, "../fixtures/2026-12-27")
             with self.assertRaises(ValueError):
                 package(bundle, compiled, None, root / "unjustified", "passed", "1234")
             binary = compiled / "generation-order-workaround.wasm"

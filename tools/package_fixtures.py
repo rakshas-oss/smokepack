@@ -7,6 +7,7 @@ from datetime import date
 
 from compile_fixtures import SOURCE, module, tensor
 from fixture_catalog import DOMAIN, DOMAINS, names_for
+from readable_reports import package_readme, fixture_readme
 
 MAX_JSON = 256 * 1024
 
@@ -177,15 +178,10 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
         files["coverage.json"] = encoded(coverage)
         completion["coverage"] = coverage
     files["completion.json"] = encoded(completion)
-    files["README.md"] = (
-        "# Completed synthetic fixture production\n\n"
-        f"Date: {source['date']}\n\n"
-        f"Host-WASM: {total}/{total} workaround vectors passed; baseline {baseline}/{total}.\n\n"
-        f"Native SHF validation: **{native_status}**.\n\n"
-        "Each named directory contains original baseline, candidate source, candidate diff, regression vectors, and both compiled WASM modules. "
-        "This is not a real CVE fix, product patch, deployment authorization, or proof of security. "
-        "The manifest hashes every other file in this package.\n"
-    ).encode()
+    for detail in details:
+        files[f"{detail['fixture_id']}/README.md"] = fixture_readme(detail).encode("utf-8")
+    files["README.md"] = package_readme(completion, source.get("sources", {}),
+                                        "critical-feed-report.json" in files).encode("utf-8")
     files["manifest.json"] = encoded({path: sha(data) for path, data in sorted(files.items())})
     output.mkdir(parents=True, exist_ok=False)
     for path, data in files.items():
