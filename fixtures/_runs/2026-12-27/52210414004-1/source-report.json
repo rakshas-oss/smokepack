@@ -1,0 +1,426 @@
+{
+  "coverage": {
+    "catalog_fixtures": [
+      "buffer-capacity",
+      "checkpoint-match",
+      "credential-window",
+      "deadline-window",
+      "dependency-label",
+      "fuel-budget",
+      "generation-order",
+      "label-consistency",
+      "message-length",
+      "resource-budget",
+      "sandbox-permission",
+      "single-claim",
+      "slice-window",
+      "state-transition",
+      "value-range",
+      "version-floor"
+    ],
+    "category_counts": {
+      "accelerator": 0,
+      "concurrency": 0,
+      "dependency": 0,
+      "distributed": 1,
+      "identity": 2,
+      "memory": 1,
+      "network": 0,
+      "wasm": 0
+    },
+    "classification_scope": "Broad toy coverage prioritization only; not CVE reproduction or remediation.",
+    "domains": [
+      "accelerator",
+      "concurrency",
+      "dependency",
+      "distributed",
+      "identity",
+      "memory",
+      "network",
+      "wasm"
+    ],
+    "enhanced_domains": [
+      "concurrency",
+      "distributed",
+      "identity"
+    ],
+    "observed_records": 42,
+    "priority_domains": [
+      "identity",
+      "distributed"
+    ],
+    "rotation_domain": "concurrency",
+    "schema": 1,
+    "unclassified_records": 39
+  },
+  "date": "2026-12-27",
+  "evaluation": "passed",
+  "fixtures": [
+    "buffer-capacity",
+    "checkpoint-match",
+    "credential-window",
+    "deadline-window",
+    "dependency-label",
+    "fuel-budget",
+    "generation-order",
+    "label-consistency",
+    "message-length",
+    "resource-budget",
+    "sandbox-permission",
+    "single-claim",
+    "slice-window",
+    "state-transition",
+    "value-range",
+    "version-floor"
+  ],
+  "kind": "synthetic-only",
+  "note": "Public advisory metadata is context only. Toy diffs are not CVE fixes or production workarounds.",
+  "revision": "2daca1d3c621da196f05af2e59214e77a79f573d",
+  "schema": 2,
+  "source_status": "partial_sources",
+  "sources": {
+    "au-acsc": {
+      "error": "TimeoutError",
+      "feed": "https://www.cyber.gov.au/alerts-and-advisories",
+      "status": "unavailable"
+    },
+    "canada-cccs": {
+      "error": "HTTPError",
+      "fallback_error": "ValueError",
+      "feed": "https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en",
+      "status": "unavailable"
+    },
+    "eu-cert": {
+      "feed": "https://cert.europa.eu/publications/security-advisories/2026",
+      "record_count": 29,
+      "records": [
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-029/"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-028/"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-027/"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-026/"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-025/"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://cert.europa.eu/publications/security-advisories/2026-024/"
+        }
+      ],
+      "sha256": "4998b188c9d149632d6deb8c570ca178201e770e67ffbe265b9eaf8eb2b38e88",
+      "status": "ok"
+    },
+    "global-ghsa": {
+      "feed": "https://api.github.com/advisories?type=reviewed&per_page=30&sort=published&direction=desc",
+      "record_count": 30,
+      "records": [
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-112148"
+          ],
+          "published": "2026-12-23",
+          "url": "https://github.com/advisories/GHSA-wppr-qmp4-w627"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-55560"
+          ],
+          "published": "2026-12-23",
+          "url": "https://github.com/advisories/GHSA-wm65-64rq-rh8r"
+        },
+        {
+          "categories": [
+            "identity"
+          ],
+          "cves": [],
+          "published": "2026-12-23",
+          "url": "https://github.com/advisories/GHSA-f37j-mqhm-fvh9"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-102689"
+          ],
+          "published": "2026-12-22",
+          "url": "https://github.com/advisories/GHSA-xq25-2x9w-94w9"
+        },
+        {
+          "categories": [
+            "distributed",
+            "identity"
+          ],
+          "cves": [
+            "CVE-2026-102343"
+          ],
+          "published": "2026-12-22",
+          "url": "https://github.com/advisories/GHSA-x439-jhfh-v9x2"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-63487"
+          ],
+          "published": "2026-12-22",
+          "url": "https://github.com/advisories/GHSA-vm58-h4v3-qw6w"
+        }
+      ],
+      "sha256": "c5d702be452fb07703d0f8308119f8d592b223d41396cfe9afeb618745117451",
+      "status": "ok"
+    },
+    "global-nvd": {
+      "feed": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-12-20T00%3A00%3A00.000&pubEndDate=2026-12-26T23%3A59%3A59.999&resultsPerPage=30&noRejected=",
+      "record_count": 30,
+      "records": [
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-111951"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111951"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-111950"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111950"
+        },
+        {
+          "categories": [
+            "memory"
+          ],
+          "cves": [
+            "CVE-2026-111878"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111878"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-111484"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111484"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-111483"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111483"
+        },
+        {
+          "categories": [],
+          "cves": [
+            "CVE-2026-111482"
+          ],
+          "published": "2026-12-20",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-111482"
+        }
+      ],
+      "sha256": "67b2ec7ef1ce454e256aa69cb1aa9387c2a936173061b5ab396a9cb32ceb1a40",
+      "status": "ok"
+    },
+    "jp-jpcert": {
+      "feed": "https://www.jpcert.or.jp/rss/jpcert.rdf",
+      "record_count": 10,
+      "records": [
+        {
+          "cves": [
+            "CVE-2026-139968",
+            "CVE-2026-144980",
+            "CVE-2026-150519",
+            "CVE-2026-154040"
+          ],
+          "published": "2026-12-24",
+          "url": "https://www.jpcert.or.jp/at/2026/at260042.html"
+        },
+        {
+          "cves": [
+            "CVE-2026-143945"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.jpcert.or.jp/wr/2026/wr261223.html"
+        },
+        {
+          "cves": [
+            "CVE-2026-142748"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.jpcert.or.jp/wr/2026/wr261223.html"
+        },
+        {
+          "cves": [
+            "CVE-2026-131524"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.jpcert.or.jp/wr/2026/wr261223.html"
+        },
+        {
+          "cves": [],
+          "published": "2026-12-23",
+          "url": "https://www.jpcert.or.jp/wr/2026/wr261223.html"
+        },
+        {
+          "cves": [
+            "CVE-2026-143945"
+          ],
+          "published": "2026-12-18",
+          "url": "https://www.jpcert.or.jp/at/2026/at260041.html"
+        }
+      ],
+      "sha256": "9cb0e4a19693bed2f10f86b484e3df4a965aaad713d2c490fc0d0256a42a4193",
+      "status": "ok"
+    },
+    "rustsec": {
+      "feed": "https://rustsec.org/advisories/",
+      "record_count": 1675,
+      "records": [
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0722.html"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0723.html"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0724.html"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0725.html"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0720.html"
+        },
+        {
+          "cves": [],
+          "published": null,
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0721.html"
+        }
+      ],
+      "sha256": "b24dff9cc0dbbdee7439a0cc6950d40f1a3a9e1e4fcfbfe9bf5a40a136ba2d48",
+      "status": "ok"
+    },
+    "uk-ncsc": {
+      "feed": "https://www.ncsc.gov.uk/api/1/services/v1/guidance-rss-feed.xml",
+      "record_count": 20,
+      "records": [
+        {
+          "cves": [],
+          "published": "2026-10-15",
+          "url": "https://www.ncsc.gov.uk/guidance/using-tls-to-protect-data"
+        },
+        {
+          "cves": [],
+          "published": "2026-09-17",
+          "url": "https://www.ncsc.gov.uk/guidance/adversary-simulation-what-you-need-to-know"
+        },
+        {
+          "cves": [],
+          "published": "2026-03-19",
+          "url": "https://www.ncsc.gov.uk/guidance/how-to-secure-your-online-meetings"
+        },
+        {
+          "cves": [],
+          "published": "2025-12-10",
+          "url": "https://www.ncsc.gov.uk/guidance/provisioning-and-managing-certificates-in-the-web-pki"
+        },
+        {
+          "cves": [],
+          "published": "2025-12-03",
+          "url": "https://www.ncsc.gov.uk/collection/myncsc-help-centre/vms-myncsc"
+        },
+        {
+          "cves": [],
+          "published": "2025-11-24",
+          "url": "https://www.ncsc.gov.uk/guidance/choosing-a-managed-service-provider-msp"
+        }
+      ],
+      "sha256": "6042cc08f591f00856d8c66c2b544b2e79e7a1f4eb2577a0e1290e39cd4f3e37",
+      "status": "ok"
+    },
+    "us-cisa-kev": {
+      "feed": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+      "record_count": 1867,
+      "records": [
+        {
+          "cves": [
+            "CVE-2026-156442"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "cves": [
+            "CVE-2026-156441"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "cves": [
+            "CVE-2026-144980"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "cves": [
+            "CVE-2026-125615"
+          ],
+          "published": "2026-12-23",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "cves": [
+            "CVE-2026-145459"
+          ],
+          "published": "2026-12-22",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "cves": [
+            "CVE-2026-138442"
+          ],
+          "published": "2026-12-22",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "sha256": "a3f9e35384b410faf0a31248ec922163be10495022af76ba2086c2890a20ca4b",
+      "status": "ok"
+    }
+  }
+}
