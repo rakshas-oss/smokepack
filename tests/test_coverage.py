@@ -35,6 +35,11 @@ class CoverageTests(unittest.TestCase):
         ghsa = [{"ghsa_id": "GHSA-abcd-efgh-ijkl", "html_url": "https://github.com/advisories/GHSA-abcd-efgh-ijkl",
                  "published_at": "2026-12-25T00:00:00Z", "cve_id": None, "cwes": [{"cwe_id": "CWE-362"}]}]
         self.assertEqual(s.parse("global-ghsa", json.dumps(ghsa).encode(), "2026-12-27")[0][0]["categories"], ["concurrency"])
+        cve = {"new": [{"cveId": "CVE-2099-999999", "githubLink": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2099/999xxx/CVE-2099-999999.json"}], "updated": []}
+        self.assertEqual(s.parse("global-cve-program", json.dumps(cve).encode(), "2026-12-27")[0][0]["cves"], ["CVE-2099-999999"])
+        self.assertEqual(s.parse("global-cve-program", b'{"new":[],"updated":[]}', "2026-12-27"), ([], 0))
+        euvd = [{"id": "EUVD-2099-999999", "aliases": "CVE-2099-999999", "datePublished": "Dec 26, 2026, 8:40:20 PM"}]
+        self.assertEqual(s.parse("eu-enisa-euvd", json.dumps(euvd).encode(), "2026-12-27")[0][0]["published"], "2026-12-26")
         rustsec = b'<a href="/advisories/RUSTSEC-2099-9999.html">Example</a>'
         self.assertEqual(s.parse("rustsec", rustsec, "2026-12-27")[1], 1)
         ghsa[0]["html_url"] = "https://example.com/advisories/GHSA-abcd-efgh-ijkl"

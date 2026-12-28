@@ -30,6 +30,8 @@ SOURCES = {
                   ("www.jpcert.or.jp", "jpcert.or.jp")),
     "au-acsc": ("html-au", "https://www.cyber.gov.au/alerts-and-advisories",
                  ("www.cyber.gov.au", "cyber.gov.au")),
+    "global-cve-program": ("cve-delta", "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/delta.json", ("github.com",)),
+    "eu-enisa-euvd": ("euvd", "https://euvdservices.enisa.europa.eu/api/lastvulnerabilities", ("euvd.enisa.europa.eu",)),
     "global-nvd": ("nvd", "https://services.nvd.nist.gov/rest/json/cves/2.0", ("nvd.nist.gov",)),
     "global-ghsa": ("ghsa", "https://api.github.com/advisories?type=reviewed&per_page=30&sort=published&direction=desc", ("github.com",)),
     "rustsec": ("html-rust", "https://rustsec.org/advisories/", ("rustsec.org",)),
@@ -123,6 +125,45 @@ def nvd_records(data):
         categories = coarse_categories(d.get("value") for w in cve.get("weaknesses", [])
                                        for d in w.get("description", []))
         result.append(record("https://nvd.nist.gov/vuln/detail/" + ident.upper(), published, [ident.upper()], categories))
+    return result
+
+
+def cve_delta_records(data):
+    obj = json.loads(data)
+    new, updated = obj["new"], obj["updated"]
+    require(isinstance(new, list) and isinstance(updated, list) and len(new) + len(updated) <= 1000,
+            "CVE delta bound")
+    result = []
+    for row in new + updated:
+        ident = row["cveId"]
+        require(isinstance(ident, str) and CVE.fullmatch(ident), "CVE delta identity")
+        raw = row.get("githubLink")
+        prefix = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/"
+        require(isinstance(raw, str) and raw.startswith(prefix), "CVE delta link")
+        suffix = raw[len(prefix):]
+        require(re.fullmatch(r"\d{4}/\d+xxx/" + re.escape(ident) + r"\.json", suffix), "CVE delta path")
+        link = "https://github.com/CVEProject/cvelistV5/blob/main/cves/" + suffix
+        # Delta timestamps indicate updates, not necessarily publication.
+        result.append(record(link, None, [ident.upper()]))
+    return result
+
+
+def euvd_records(data):
+    rows = json.loads(data)
+    require(isinstance(rows, list) and len(rows) <= 30, "EUVD bounded response")
+    result = []
+    for row in rows:
+        ident = row["id"]
+        require(isinstance(ident, str) and re.fullmatch(r"EUVD-\d{4}-\d{1,10}", ident), "EUVD ID")
+        aliases = row.get("aliases") or ""
+        require(isinstance(aliases, str) and len(aliases) <= 4096, "EUVD alias bound")
+        published = canonical_date(row.get("datePublished", ""))
+        if published is None:
+            try:
+                published = datetime.strptime(row.get("datePublished", ""), "%b %d, %Y, %I:%M:%S %p").date().isoformat()
+            except (TypeError, ValueError):
+                published = None
+        result.append(record("https://euvd.enisa.europa.eu/vulnerability/" + ident, published, CVE.findall(aliases.upper())))
     return result
 
 
@@ -234,6 +275,10 @@ def parse(source, data, day, fallback=False):
         records = nvd_records(data)
     elif kind == "ghsa":
         records = ghsa_records(data)
+    elif kind == "cve-delta":
+        records = cve_delta_records(data)
+    elif kind == "euvd":
+        records = euvd_records(data)
     else:
         parser = AdvisoryLinks(url, hosts, kind)
         parser.feed(data.decode("utf-8"))
@@ -242,7 +287,7 @@ def parse(source, data, day, fallback=False):
     unique = {encode(r): r for r in records}
     ordered = (list(unique.values()) if kind in ("html-au", "html-ca", "html-rust") else
                sorted(unique.values(), key=lambda r: (r["published"] or "", r["url"], r["cves"]), reverse=True))
-    require(bool(ordered), "no usable public metadata")
+    require(bool(ordered) or kind in ("cve-delta", "nvd", "ghsa", "euvd"), "no usable public metadata")
     return ordered[:MAX_RECORDS], len(ordered)
 
 
@@ -335,7 +380,7 @@ def validate_sources(sources, day):
             url = CANADA_INDEX
         require(item["status"] == "ok" and set(item) == allowed, "source status")
         require(bool(re.fullmatch(r"[0-9a-f]{64}", item["sha256"])), "source digest")
-        require(type(item["record_count"]) is int and 1 <= len(item["records"]) <= MAX_RECORDS
+        require(type(item["record_count"]) is int and (0 if SOURCES[source][0] in ("cve-delta", "nvd", "ghsa", "euvd") else 1) <= len(item["records"]) <= MAX_RECORDS
                 and len(item["records"]) <= item["record_count"] <= 60000, "source records")
         for rec in item["records"]:
             expected_keys = {"url", "published", "cves"}
