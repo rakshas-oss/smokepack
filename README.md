@@ -44,6 +44,8 @@ The guidance modes read a verified local bundle or compatible completed package;
 
 ## How the ecosystem fits together
 
+Read the [Rakshas-OSS research abstract](https://github.com/rakshas-oss/YuKKi-OS/blob/main/docs/RESEARCH_ABSTRACT.md) for Smokepack’s role in testing reviewed fixes and links to the three papers on Zenodo.
+
 | Project | Contribution |
 | --- | --- |
 | [Stovecoil](https://github.com/rakshas-oss/Stovecoil) | Validate vulnerability identifiers, advisory information and evidence provenance (where the information came from). |
