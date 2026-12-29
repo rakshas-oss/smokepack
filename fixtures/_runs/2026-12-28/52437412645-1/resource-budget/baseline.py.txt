@@ -1,0 +1,2 @@
+def evaluate(used, added, cap):
+    return used >= 0 and added >= 0
