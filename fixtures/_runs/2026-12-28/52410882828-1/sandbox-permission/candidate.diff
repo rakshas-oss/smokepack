@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(requested, allowed, active):
+-    return active > 0
++    return active > 0 and requested == allowed
