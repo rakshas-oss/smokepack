@@ -1,16 +1,16 @@
 # Latest archived Smokepack run
 
-**Archive date:** 2026-12-28 · [Actions run 52437412645](https://github.com/rakshas-oss/smokepack/actions/runs/52437412645)
+**Archive date:** 2026-12-29 · [Actions run 52565155595](https://github.com/rakshas-oss/smokepack/actions/runs/52565155595)
 
-**[Open the completed fixture package](fixtures/_runs/2026-12-28/52437412645-1/README.md)**
+**[Open the completed fixture package](fixtures/2026-12-29/README.md)**
 
-[Completion evidence](fixtures/_runs/2026-12-28/52437412645-1/completion.json) · [Integrity manifest](fixtures/_runs/2026-12-28/52437412645-1/manifest.json) · [Complete KEV ledger](fixtures/_runs/2026-12-28/52437412645-1/kev-ledger.json) · [KEV risk report](fixtures/_runs/2026-12-28/52437412645-1/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/_runs/2026-12-28/52437412645-1/coverage.json) · [Critical advisory report](fixtures/_runs/2026-12-28/52437412645-1/critical-feed-report.json)
+[Completion evidence](fixtures/2026-12-29/completion.json) · [Integrity manifest](fixtures/2026-12-29/manifest.json) · [Complete KEV ledger](fixtures/2026-12-29/kev-ledger.json) · [KEV risk report](fixtures/2026-12-29/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/2026-12-29/coverage.json) · [Critical advisory report](fixtures/2026-12-29/critical-feed-report.json)
 
 | Measure | Result |
 | --- | --- |
 | Synthetic fixtures generated | 16 |
 | Compiled WebAssembly modules | 32 |
-| Intentional baseline checks passed | 41/58 |
+| Intentional baseline checks passed | 35/58 |
 | Candidate checks passed | 58/58 |
 | Host WebAssembly (WASM) execution | Passed |
 | Independent Linux, macOS and Windows replay | Abandoned (incomplete) |
@@ -18,11 +18,11 @@
 | Native Overhauled and Stovecoil conformance | Passed |
 | Advisory collection | Some queries unavailable |
 | Signed synthetic restoration and reopen | Passed |
-| Feed queries responding | 12/15 |
-| Advisory records sampled | 62 |
+| Feed queries responding | 11/15 |
+| Advisory records sampled | 60 |
 | Confirmed critical records | 14 |
-| Distinct critical CVE identifiers | 13 |
-| Critical records without a category mapping | 12 |
+| Distinct critical CVE identifiers | 14 |
+| Critical records without a category mapping | 9 |
 | CISA KEV records retained | 1870/1870 |
 | Known ransomware campaign use | 366 |
 | CISA forensic triage indicated | 164 |

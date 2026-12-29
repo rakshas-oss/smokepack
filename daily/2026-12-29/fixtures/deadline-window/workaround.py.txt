@@ -1,0 +1,2 @@
+def evaluate(start, finish, deadline):
+    return start <= finish and finish <= deadline
