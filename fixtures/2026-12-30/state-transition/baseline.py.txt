@@ -1,0 +1,2 @@
+def evaluate(observed, expected, requested):
+    return requested >= 0

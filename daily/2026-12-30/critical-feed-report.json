@@ -1,0 +1,236 @@
+{
+  "critical_priority_domains": [
+    "identity",
+    "memory"
+  ],
+  "critical_record_count": 16,
+  "critical_records": [
+    {
+      "cves": [
+        "CVE-2026-159278"
+      ],
+      "published": "2026-12-24",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.2,
+      "source": "eu-enisa-euvd",
+      "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166578"
+    },
+    {
+      "categories": [
+        "memory"
+      ],
+      "cves": [],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-x524-jrqf-vwq6"
+    },
+    {
+      "categories": [
+        "memory"
+      ],
+      "cves": [],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-764j-84wf-2r33"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-161211"
+      ],
+      "published": "2026-12-28",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-h42g-x9f9-rgvr"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-145650"
+      ],
+      "published": "2026-12-22",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-jg5c-8mvg-5wph"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-93603"
+      ],
+      "published": "2026-12-22",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-j89j-5m6r-cr2q"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-63468"
+      ],
+      "published": "2026-12-22",
+      "severity": "critical",
+      "severity_basis": "publisher-label",
+      "severity_score": null,
+      "source": "global-ghsa-critical",
+      "url": "https://github.com/advisories/GHSA-f4gj-9m66-8rcx"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-158339"
+      ],
+      "published": "2026-12-23",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.1,
+      "source": "global-nvd",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-158339"
+    },
+    {
+      "categories": [
+        "identity"
+      ],
+      "cves": [
+        "CVE-2026-158336"
+      ],
+      "published": "2026-12-23",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.1,
+      "source": "global-nvd",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-158336"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-140326"
+      ],
+      "published": "2026-12-23",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.1,
+      "source": "global-nvd",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140326"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-89014"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-89014"
+    },
+    {
+      "categories": [
+        "identity"
+      ],
+      "cves": [
+        "CVE-2026-82515"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-82515"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-61522"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-61522"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-162163"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.3,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162163"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-162078"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162078"
+    },
+    {
+      "categories": [
+        "identity"
+      ],
+      "cves": [
+        "CVE-2026-162065"
+      ],
+      "published": "2026-12-29",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162065"
+    }
+  ],
+  "critical_source_counts": {
+    "au-acsc": 0,
+    "canada-cccs": 0,
+    "eu-cert": 0,
+    "eu-enisa-euvd": 1,
+    "global-cve-program": 0,
+    "global-ghsa": 0,
+    "global-ghsa-critical": 6,
+    "global-nvd": 3,
+    "global-nvd-critical-v3": 6,
+    "global-nvd-critical-v4": 0,
+    "jp-jpcert": 0,
+    "rustsec": 0,
+    "uk-ncsc": 0,
+    "us-cisa-advisories": 0,
+    "us-cisa-kev": 0
+  },
+  "date": "2026-12-30",
+  "distinct_critical_cve_count": 14,
+  "schema": 1,
+  "scope": "Bounded public metadata sample; no product-specific patches or CVE reproductions.",
+  "severity_counts": {
+    "critical": 16,
+    "high": 3,
+    "low": 0,
+    "medium": 11,
+    "none": 0,
+    "unknown": 42
+  },
+  "source_status": "partial_sources"
+}
