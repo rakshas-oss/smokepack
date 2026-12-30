@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(declared, approved, version):
+-    return version >= 0
++    return version >= 0 and declared == approved

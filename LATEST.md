@@ -1,10 +1,10 @@
 # Latest archived Smokepack run
 
-**Archive date:** 2026-12-29 · [Actions run 52565155595](https://github.com/rakshas-oss/smokepack/actions/runs/52565155595)
+**Archive date:** 2026-12-29 · [Actions run 52653853754](https://github.com/rakshas-oss/smokepack/actions/runs/52653853754)
 
-**[Open the completed fixture package](fixtures/2026-12-29/README.md)**
+**[Open the completed fixture package](fixtures/_runs/2026-12-29/52653853754-1/README.md)**
 
-[Completion evidence](fixtures/2026-12-29/completion.json) · [Integrity manifest](fixtures/2026-12-29/manifest.json) · [Complete KEV ledger](fixtures/2026-12-29/kev-ledger.json) · [KEV risk report](fixtures/2026-12-29/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/2026-12-29/coverage.json) · [Critical advisory report](fixtures/2026-12-29/critical-feed-report.json)
+[Completion evidence](fixtures/_runs/2026-12-29/52653853754-1/completion.json) · [Integrity manifest](fixtures/_runs/2026-12-29/52653853754-1/manifest.json) · [Complete KEV ledger](fixtures/_runs/2026-12-29/52653853754-1/kev-ledger.json) · [KEV risk report](fixtures/_runs/2026-12-29/52653853754-1/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/_runs/2026-12-29/52653853754-1/coverage.json) · [Critical advisory report](fixtures/_runs/2026-12-29/52653853754-1/critical-feed-report.json)
 
 | Measure | Result |
 | --- | --- |
@@ -18,15 +18,15 @@
 | Native Overhauled and Stovecoil conformance | Passed |
 | Advisory collection | Some queries unavailable |
 | Signed synthetic restoration and reopen | Passed |
-| Feed queries responding | 11/15 |
-| Advisory records sampled | 60 |
-| Confirmed critical records | 14 |
-| Distinct critical CVE identifiers | 14 |
-| Critical records without a category mapping | 9 |
-| CISA KEV records retained | 1870/1870 |
+| Feed queries responding | 13/15 |
+| Advisory records sampled | 67 |
+| Confirmed critical records | 19 |
+| Distinct critical CVE identifiers | 17 |
+| Critical records without a category mapping | 10 |
+| CISA KEV records retained | 1874/1874 |
 | Known ransomware campaign use | 366 |
-| CISA forensic triage indicated | 164 |
-| Local urgent-review candidates | 1870 |
+| CISA forensic triage indicated | 168 |
+| Local urgent-review candidates | 1874 |
 | Production deployment | None |
 
 These are simulated defensive examples; no production software was patched or deployed. This navigation page is refreshed by the archive workflow; prior fixture packages are preserved.
