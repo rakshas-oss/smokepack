@@ -1,0 +1,250 @@
+{
+  "classification": {
+    "catalog_fixtures": [
+      "buffer-capacity",
+      "checkpoint-match",
+      "credential-window",
+      "deadline-window",
+      "dependency-label",
+      "fuel-budget",
+      "generation-order",
+      "label-consistency",
+      "message-length",
+      "resource-budget",
+      "sandbox-permission",
+      "single-claim",
+      "slice-window",
+      "state-transition",
+      "value-range",
+      "version-floor"
+    ],
+    "category_counts": {
+      "accelerator": 0,
+      "concurrency": 0,
+      "dependency": 0,
+      "distributed": 0,
+      "identity": 2,
+      "memory": 2,
+      "network": 0,
+      "wasm": 1
+    },
+    "classification_scope": "Broad toy coverage prioritization only; not CVE reproduction or remediation.",
+    "critical_category_counts": {
+      "accelerator": 0,
+      "concurrency": 0,
+      "dependency": 0,
+      "distributed": 0,
+      "identity": 1,
+      "memory": 2,
+      "network": 0,
+      "wasm": 0
+    },
+    "critical_records": 9,
+    "critical_source_counts": {
+      "au-acsc": 0,
+      "canada-cccs": 0,
+      "eu-cert": 0,
+      "eu-enisa-euvd": 2,
+      "global-cve-program": 0,
+      "global-ghsa": 0,
+      "global-ghsa-critical": 0,
+      "global-nvd": 1,
+      "global-nvd-critical-v3": 6,
+      "global-nvd-critical-v4": 0,
+      "jp-jpcert": 0,
+      "rustsec": 0,
+      "uk-ncsc": 0,
+      "us-cisa-advisories": 0,
+      "us-cisa-kev": 0
+    },
+    "critical_unclassified_records": 6,
+    "distinct_critical_cves": 9,
+    "domains": [
+      "accelerator",
+      "concurrency",
+      "dependency",
+      "distributed",
+      "identity",
+      "memory",
+      "network",
+      "wasm"
+    ],
+    "enhanced_domains": [
+      "identity",
+      "memory"
+    ],
+    "kev_priority_domains": [
+      "identity",
+      "memory"
+    ],
+    "observed_records": 55,
+    "priority_domains": [
+      "memory",
+      "identity"
+    ],
+    "rotation_domain": "memory",
+    "schema": 2,
+    "severity_counts": {
+      "critical": 9,
+      "high": 3,
+      "low": 0,
+      "medium": 6,
+      "none": 0,
+      "unknown": 37
+    },
+    "unclassified_records": 50
+  },
+  "critical_feed_report": "critical-feed-report.json",
+  "domains": {
+    "accelerator": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "concurrency": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "dependency": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "distributed": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "identity": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "memory": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "network": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    },
+    "wasm": {
+      "host_passed": 2,
+      "native_passed": 2,
+      "planned": 2
+    }
+  },
+  "execution": {
+    "host_vectors_passed": 56,
+    "host_wasm": "passed",
+    "native_shf": "passed",
+    "total_vectors": 56
+  },
+  "fixture_catalog": {
+    "host_passed": 16,
+    "native_passed": 16,
+    "planned": 16
+  },
+  "limitations": [
+    "Predicate models only: no physical accelerators, live networking, concurrent workload or real sandbox escape testing.",
+    "Non-KEV source ingestion is a bounded sample, not complete advisory enumeration."
+  ],
+  "platforms": {
+    "matrix_status": "passed",
+    "planned": [
+      "ubuntu-latest",
+      "windows-latest",
+      "macos-latest"
+    ],
+    "verified": [
+      "macos-latest",
+      "ubuntu-latest",
+      "windows-latest"
+    ]
+  },
+  "scope": "Defined synthetic predicate matrix, not product security coverage",
+  "sources": {
+    "configured": 15,
+    "freshness": {
+      "au-acsc": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "unavailable"
+      },
+      "canada-cccs": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "unavailable"
+      },
+      "eu-cert": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "ok"
+      },
+      "eu-enisa-euvd": {
+        "latest_reported_date": "2026-12-31",
+        "sample_age_days": 0,
+        "status": "ok"
+      },
+      "global-cve-program": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "ok"
+      },
+      "global-ghsa": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "unavailable"
+      },
+      "global-ghsa-critical": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "unavailable"
+      },
+      "global-nvd": {
+        "latest_reported_date": "2026-12-24",
+        "sample_age_days": 7,
+        "status": "ok"
+      },
+      "global-nvd-critical-v3": {
+        "latest_reported_date": "2026-12-30",
+        "sample_age_days": 1,
+        "status": "ok"
+      },
+      "global-nvd-critical-v4": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "ok"
+      },
+      "jp-jpcert": {
+        "latest_reported_date": "2026-12-24",
+        "sample_age_days": 7,
+        "status": "ok"
+      },
+      "rustsec": {
+        "latest_reported_date": null,
+        "sample_age_days": null,
+        "status": "ok"
+      },
+      "uk-ncsc": {
+        "latest_reported_date": "2026-10-15",
+        "sample_age_days": 77,
+        "status": "ok"
+      },
+      "us-cisa-advisories": {
+        "latest_reported_date": "2026-10-19",
+        "sample_age_days": 73,
+        "status": "ok"
+      },
+      "us-cisa-kev": {
+        "latest_reported_date": "2026-12-31",
+        "sample_age_days": 0,
+        "status": "ok"
+      }
+    },
+    "responded": 11
+  }
+}

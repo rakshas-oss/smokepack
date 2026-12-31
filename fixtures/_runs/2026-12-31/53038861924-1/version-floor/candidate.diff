@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(version, minimum, maximum):
+-    return version >= minimum
++    return minimum <= version <= maximum

@@ -1,0 +1,151 @@
+{
+  "critical_priority_domains": [
+    "memory",
+    "identity"
+  ],
+  "critical_record_count": 9,
+  "critical_records": [
+    {
+      "cves": [
+        "CVE-2026-156502"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.2,
+      "source": "eu-enisa-euvd",
+      "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-170814"
+    },
+    {
+      "cves": [
+        "CVE-2026-159278"
+      ],
+      "published": "2026-12-24",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.2,
+      "source": "eu-enisa-euvd",
+      "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-166578"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-159138"
+      ],
+      "published": "2026-12-24",
+      "severity": "critical",
+      "severity_basis": "cvss-4.0",
+      "severity_score": 9.3,
+      "source": "global-nvd",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159138"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-162577"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162577"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-162574"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162574"
+    },
+    {
+      "categories": [
+        "identity"
+      ],
+      "cves": [
+        "CVE-2026-162566"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.8,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162566"
+    },
+    {
+      "categories": [
+        "memory"
+      ],
+      "cves": [
+        "CVE-2026-162192"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.1,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162192"
+    },
+    {
+      "categories": [
+        "memory"
+      ],
+      "cves": [
+        "CVE-2026-162178"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 9.9,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162178"
+    },
+    {
+      "categories": [],
+      "cves": [
+        "CVE-2026-162122"
+      ],
+      "published": "2026-12-30",
+      "severity": "critical",
+      "severity_basis": "cvss-3.1",
+      "severity_score": 10.0,
+      "source": "global-nvd-critical-v3",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-162122"
+    }
+  ],
+  "critical_source_counts": {
+    "au-acsc": 0,
+    "canada-cccs": 0,
+    "eu-cert": 0,
+    "eu-enisa-euvd": 2,
+    "global-cve-program": 0,
+    "global-ghsa": 0,
+    "global-ghsa-critical": 0,
+    "global-nvd": 1,
+    "global-nvd-critical-v3": 6,
+    "global-nvd-critical-v4": 0,
+    "jp-jpcert": 0,
+    "rustsec": 0,
+    "uk-ncsc": 0,
+    "us-cisa-advisories": 0,
+    "us-cisa-kev": 0
+  },
+  "date": "2026-12-31",
+  "distinct_critical_cve_count": 9,
+  "schema": 1,
+  "scope": "Bounded public metadata sample; no product-specific patches or CVE reproductions.",
+  "severity_counts": {
+    "critical": 9,
+    "high": 3,
+    "low": 0,
+    "medium": 6,
+    "none": 0,
+    "unknown": 37
+  },
+  "source_status": "partial_sources"
+}
