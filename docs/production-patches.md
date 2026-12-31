@@ -36,7 +36,7 @@ python3 tools/production_patch.py \
   --confirm-reviewed
 ```
 
-Add another `--file` for each reviewed changed file. Optionally supply `--archive /path/to/readable-results` to verify the matching archived advisory context; an absent advisory match does not prove applicability or non-applicability. Use full 40-character Git commit IDs. The output must be a new directory outside both source repositories.
+Add another `--file` for each reviewed changed file. Optionally supply `--archive /path/to/readable-results` to verify the matching archived advisory context; an absent advisory match does not prove applicability or non-applicability. Use full Git commit IDs matching the repository object format: 40 hexadecimal characters for SHA-1 or 64 for SHA-256 (Stovecoil). Abbreviations and mixed object formats are rejected. The output must be a new directory outside both source repositories.
 
 `--confirm-reviewed` confirms your authority and prior review of the fixed reference. It is not a release or deployment approval. The tool reads commit contents rather than dirty working-tree files. It produces the diff and checks its applicability using a temporary Git index at the exact base; it does not change the real index, checkout, branch, or deployment.
 

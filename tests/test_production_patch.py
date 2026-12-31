@@ -20,7 +20,7 @@ class ProductionPatchTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.repo = self.root / "checkout"
         self.repo.mkdir()
-        self.git("init", "-q")
+        self.git("init", "-q", "--object-format=sha1")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
         self.git("remote", "add", "origin", "https://github.com/rakshas-oss/Overhauled.git")

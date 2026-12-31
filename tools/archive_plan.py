@@ -31,6 +31,7 @@ def load_plan(path):
                 len(row["checkout"]) <= 4096 and Path(row["checkout"]).is_absolute(), "invalid checkout")
         for key, pattern in (("base", COMMIT), ("fixed", COMMIT), ("cve", CVE)):
             require(isinstance(row[key], str) and pattern.fullmatch(row[key]), "invalid plan identity")
+        require(len(row["base"]) == len(row["fixed"]), "mixed Git commit ID lengths")
         for key in ("files", "regression_files"):
             values = row[key]
             require(isinstance(values, list) and 1 <= len(values) <= MAX_FILES and

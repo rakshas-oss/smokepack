@@ -68,6 +68,8 @@ def summary(report):
         f"| Native Overhauled and Stovecoil conformance | {status(report.get('native_ecosystem_status'))} |",
         f"| Advisory collection | {status(report['source_status'])} |",
     ]
+    if report.get("native_shf_proposal_verified") is True:
+        out.append("| Smokepack unsigned proposal → signed ephemeral SHF activation | Passed |")
     if report.get("native_shf_restoration_verified") is True:
         out.append("| Signed synthetic restoration and reopen | Passed |")
     coverage = report.get("coverage", {})
