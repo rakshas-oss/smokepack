@@ -10,6 +10,7 @@ import kev_ledger as kev
 import smokepack
 from fixture_catalog import DESCRIPTIONS, NAMES
 from tools.source_review import review
+from tools.cve_index import FILENAME as CVE_INDEX, MAX_INDEX_BYTES, build_index, index_bytes
 from tools.llm_review import analyze, ReviewUnavailable
 
 
@@ -39,7 +40,8 @@ def verified_source(root):
                 p in ("", ".", "..") for p in name.split("/")) or "\\" in name
                 or not isinstance(digest, str) or not kev.DIGEST.fullmatch(digest)):
             raise ValueError("invalid package manifest entry")
-        limit = kev.MAX_BYTES if name in ("kev-ledger.json", "kev-risk-report.json") else smokepack.MAX_FILE
+        limit = (MAX_INDEX_BYTES if name == CVE_INDEX else
+                 kev.MAX_BYTES if name in ("kev-ledger.json", "kev-risk-report.json") else smokepack.MAX_FILE)
         if kev.sha(read_file(root, name, limit)) != digest:
             raise ValueError("package digest mismatch")
     def included(name, limit=smokepack.MAX_FILE):
@@ -62,6 +64,10 @@ def verified_source(root):
     if (source_manifest != reconstructed["manifest.json"] or
             included("source-report.json") != reconstructed["report.json"]):
         raise ValueError("source reconstruction mismatch")
+    if CVE_INDEX in manifest:
+        expected = build_index(report, ledger, kev.sha(source_manifest))
+        if included(CVE_INDEX, MAX_INDEX_BYTES) != index_bytes(expected):
+            raise ValueError("CVE review index reconstruction mismatch")
     for name in NAMES:
         path = f"{name}/vectors.json"
         if included(path) != reconstructed[f"fixtures/{path}"]:

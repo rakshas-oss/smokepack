@@ -6,6 +6,10 @@ Smokepack can now **export a real Git patch** from an explicitly reviewed fix fo
 
 It is not an autonomous advisory-to-code generator. You supply a maintainer-reviewed fixed revision and the exact files to include. An advisory or AI suggestion alone cannot establish which source changes are correct, whether they fully fix a CVE, or whether they are safe to deploy.
 
+For CVE-linked immutable private cases with explicit changed regression files and
+repeatable operator-reviewed batch plans, see the [CVE-specific source archive](cve-source-archive.md).
+The public scheduled archive includes advisory review tasks, not actual source patches.
+
 ## 1. Prepare the inputs
 
 - Use a trusted local Git checkout of one of the four supported repositories. Its configured origin must match the selected Rakshas-OSS repository.
