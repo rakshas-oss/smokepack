@@ -14,7 +14,7 @@ MAX_FILES = 16
 MAX_BLOB = 128 * 1024
 MAX_PATCH = 512 * 1024
 COMMIT = re.compile(r"[0-9a-f]{40}")
-CVE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,10}")
+CVE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,19}")
 PATH = re.compile(r"[A-Za-z0-9_./-]{1,240}")
 EXTENSIONS = {".rs", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx",
               ".py", ".go", ".java", ".js", ".mjs", ".ts", ".toml", ".lock", ".json"}

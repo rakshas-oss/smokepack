@@ -8,7 +8,7 @@ A fixture is a small, reviewed example of a defensive rule. It lets you see what
 - **Candidate:** the corrected example. It must pass every listed test.
 - **Test vector:** an input plus its expected result.
 
-Open a fixture from the latest completed run to read its results. See [vulnerability demonstration](user-guide.md#1-explore-a-synthetic-vulnerability) to inspect its archived failure cases locally.
+Open a fixture from the latest completed run to read its results. For distinct CVE review tasks and private source-level regression packages, see the [CVE-specific source archive](cve-source-archive.md). See [vulnerability demonstration](user-guide.md#1-explore-a-synthetic-vulnerability) to inspect its archived failure cases locally.
 
 | Area | Fixture ID | What the example checks |
 | --- | --- | --- |

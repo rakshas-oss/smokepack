@@ -9,6 +9,7 @@ from compile_fixtures import SOURCE, module, tensor
 import kev_ledger as kev
 from fixture_catalog import DOMAIN, DOMAINS, names_for
 from readable_reports import package_readme, fixture_readme
+from cve_index import FILENAME as CVE_INDEX, build_index, index_bytes
 
 MAX_JSON = 256 * 1024
 
@@ -38,6 +39,9 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
     need(platform_status in ("not-run", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown platform status")
     need(ecosystem_status in ("not-run", "passed", "failed", "cancelled", "abandoned", "skipped"), "unknown ecosystem status")
     source = load(bundle / "report.json")
+    if source["schema"] == 2:
+        import smokepack
+        smokepack.verify(bundle, source["revision"])
     names = names_for(source)
     manifest = load(bundle / "manifest.json")
     compile_report = load(compiled / "compile-report.json")
@@ -161,6 +165,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
     else:
         need(platform_dir is None, "unexpected platform evidence")
     completion["platform_matrix_status"] = platform_status
+    ledger = None
     if "kev-ledger.json" in manifest:
         for filename in ("kev-ledger.json", "kev-risk-report.json"):
             path = bundle / filename
@@ -217,6 +222,10 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
             coverage["critical_feed_report"] = "critical-feed-report.json"
         files["coverage.json"] = encoded(coverage)
         completion["coverage"] = coverage
+        # Index each observed CVE separately, without inventing product-specific patches.
+        index = build_index(source, ledger, digest)
+        files[CVE_INDEX] = index_bytes(index)
+        completion["cve_review_index"] = index["counts"]
     files["completion.json"] = encoded(completion)
     for detail in details:
         files[f"{detail['fixture_id']}/README.md"] = fixture_readme(detail).encode("utf-8")

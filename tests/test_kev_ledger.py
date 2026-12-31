@@ -70,6 +70,12 @@ class KEVTests(unittest.TestCase):
                             "--workflow-run", "1234"], check=True)
             completion = json.loads((packaged/"completion.json").read_bytes())
             self.assertEqual(completion["kev"]["retained_count"], 1867)
+            index = json.loads((packaged/"cve-index.json").read_bytes())
+            self.assertEqual(index["counts"]["distinct_cves"], 1867)
+            self.assertEqual(index["counts"]["known_exploited"], 1867)
+            self.assertEqual(index["cases"][ident]["source_patch_status"], "requires-reviewed-source")
+            from tools.guidance import verified_source
+            verified_source(packaged)
             self.assertEqual(completion["platform_matrix_status"], "abandoned")
             self.assertFalse(completion["production_deployed"])
             (bundle/"kev-ledger.json").write_text("{}")

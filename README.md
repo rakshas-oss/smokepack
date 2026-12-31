@@ -13,6 +13,7 @@ It also exports private, real Git patch candidates from maintainer-reviewed fixe
 | See the latest results | [Latest archived run](https://github.com/rakshas-oss/smokepack/blob/archive/LATEST.md) |
 | Understand a vulnerability and its correction | [Fixture guide](docs/fixture-guide.md) |
 | Look up a CVE and plan a production patch | [User guide](docs/user-guide.md#2-plan-a-production-security-update) |
+| Find distinct CVE review tasks and archive reviewed source fixes | [CVE-specific source archive](docs/cve-source-archive.md) |
 | Export a real Git patch from a reviewed fix | [Production patch candidates](docs/production-patches.md) |
 | Review selected source files associated with a CVE | [Local source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) |
 | Ask an OpenAI model to help interpret the evidence | [Optional AI-assisted review](docs/user-guide.md#6-optional-openai-assisted-review) |
@@ -27,7 +28,7 @@ It also exports private, real Git patch candidates from maintainer-reviewed fixe
 2. **Prioritize:** separately identify confirmed critical severity and known-exploited vulnerabilities. Preserve the complete validated CISA Known Exploited Vulnerabilities (KEV) catalog when available.
 3. **Demonstrate:** generate 16 small security-rule examples across eight areas. Each compares an intentionally incomplete original with a proposed correction.
 4. **Test:** compile both versions to WebAssembly (WASM) and check their behavior. Independent platform and native-runtime jobs provide additional evidence.
-5. **Archive:** save the results, source metadata, example changes, compiled files and integrity records for review.
+5. **Archive:** save the results, source metadata, example changes, compiled files and integrity records for review. Each completed run also includes a deduplicated CVE review index; reviewed source candidates can be saved in a separate private archive.
 
 The pipeline is scheduled four times daily: **3:17 a.m., 9:17 a.m., 3:17 p.m. and 9:17 p.m. Toronto time**. GitHub may delay a scheduled run. See [workflow status](https://github.com/rakshas-oss/smokepack/actions/workflows/daily.yml) or [archive history](https://github.com/rakshas-oss/smokepack/tree/archive).
 

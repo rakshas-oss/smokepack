@@ -32,6 +32,10 @@ class FixturePackagingTests(unittest.TestCase):
             report = json.loads((out / "completion.json").read_text())
             self.assertEqual(report["fixture_production_status"], "completed")
             self.assertEqual(report["fixture_count"], 16)
+            index = json.loads((out / "cve-index.json").read_text())
+            self.assertEqual(index["counts"]["distinct_cves"], 0)
+            self.assertEqual(index["kev_status"], "unavailable")
+            self.assertEqual(report["cve_review_index"], index["counts"])
             self.assertEqual(report["workaround_passed"], report["vector_count"])
             self.assertLess(report["baseline_passed"], report["vector_count"])
             self.assertEqual(len(report["coverage"]["domains"]), 8)
@@ -53,9 +57,20 @@ class FixturePackagingTests(unittest.TestCase):
                 self.assertIn(f"]({path})", readme)
                 self.assertIn(b"candidate.diff", content)
             self.assertEqual(manifest["README.md"], sha(readme.encode()))
+            self.assertEqual(manifest["cve-index.json"], sha((out / "cve-index.json").read_bytes()))
+            from tools.guidance import verified_source
+            verified_source(out)
+            # A recomputed manifest must not permit invented CVE observations.
+            index["cases"]["CVE-2099-9999"] = {}
+            (out / "cve-index.json").write_text(json.dumps(index))
+            manifest["cve-index.json"] = sha((out / "cve-index.json").read_bytes())
+            (out / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaises(ValueError):
+                verified_source(out)
             latest = archive_latest(report, "fixtures/_runs/2026-12-27/1234-1")
             self.assertIn("fixtures/_runs/2026-12-27/1234-1/README.md", latest)
             self.assertIn("Pending", latest)
+            self.assertIn("fixtures/_runs/2026-12-27/1234-1/cve-index.json", latest)
             self.assertIn("None", latest)
             with self.assertRaises(ValueError):
                 archive_latest(report, "fixtures/_runs/2026-12-27/9999-1")

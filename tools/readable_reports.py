@@ -88,6 +88,8 @@ def summary(report):
                 f"| Local urgent-review candidates | {kev['local_review_counts'].get('urgent-review', 0)} |"]
     else:
         out.append("| Complete KEV ledger | Unavailable or legacy sample |")
+    if "cve_review_index" in report:
+        out.append(f"| Distinct CVE review tasks indexed | {report['cve_review_index']['distinct_cves']} |")
     out.append("| Production deployment | None |")
     return out
 
@@ -143,6 +145,8 @@ def package_readme(report, sources, has_critical):
         out += ["- [Complete normalized CISA KEV ledger](kev-ledger.json)",
                 "- [KEV risk and deadline evidence](kev-risk-report.json)",
                 "Review tiers are local metadata-only priorities; they do not establish asset applicability or CISA SSVC decisions."]
+    if "cve_review_index" in report:
+        out.append("- [CVE-specific review index](cve-index.json) — source provenance, severity, KEV and related synthetic categories; not product patches.")
     if has_critical:
         out.append("- [Critical advisory identifiers, publisher links and severity evidence](critical-feed-report.json)")
     if report["native_shf_status"] == "passed":
@@ -196,6 +200,8 @@ def archive_latest(report, package_path):
         links.append(f"[Coverage report]({package_path}/coverage.json)")
     if report.get("coverage", {}).get("critical_feed_report") == "critical-feed-report.json":
         links.append(f"[Critical advisory report]({package_path}/critical-feed-report.json)")
+    if "cve_review_index" in report:
+        links.append(f"[CVE review index]({package_path}/cve-index.json)")
     return "\n".join([
         "# Latest archived Smokepack run", "",
         f"**Archive date:** {day} · [Actions run {run}](https://github.com/rakshas-oss/smokepack/actions/runs/{run})", "",
