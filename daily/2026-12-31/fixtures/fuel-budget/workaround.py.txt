@@ -1,0 +1,2 @@
+def evaluate(used, step, budget):
+    return used >= 0 and step >= 0 and used + step <= budget

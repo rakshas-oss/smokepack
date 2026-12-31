@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(used, added, cap):
+-    return used >= 0 and added >= 0
++    return used >= 0 and added >= 0 and used + added <= cap
