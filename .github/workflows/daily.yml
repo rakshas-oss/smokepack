@@ -149,7 +149,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rakshas-oss/YuKKi-OS
-          ref: a0483f61f71d86e5b5da58c771e4b99cce834769
+          ref: e30c0b63aebea0c782053c044f8169d0281fc757
           path: yukki
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -161,15 +161,19 @@ jobs:
         env:
           SMOKEPACK_INPUT: ${{ github.workspace }}/staging/compiled
           SMOKEPACK_REPORT: ${{ github.workspace }}/staging/compiled/shf-execution-report.json
+          SMOKEPACK_RUNTIME_RELEASE: v6.35.0
+          SMOKEPACK_RUNTIME_REVISION: e30c0b63aebea0c782053c044f8169d0281fc757
           CARGO_BUILD_JOBS: '2'
         run: |
           set -euo pipefail
           python3 code/smokepack.py verify staging/bundle --revision "$GITHUB_SHA"
           python3 code/tools/package_fixtures.py staging/bundle staging/compiled checked --native-status pending --workflow-run "$GITHUB_RUN_ID"
+          python3 code/tools/synthetic_release_proposal.py staging/compiled
+          [[ "$(git -C yukki rev-parse HEAD)" == "$SMOKEPACK_RUNTIME_REVISION" ]]
           cp code/tools/smokepack_shf.rs yukki/tests/smokepack_shf.rs
-          cd yukki
-          cargo test --locked --test smokepack_shf -- --nocapture
+          ( cd yukki && cargo test --locked --test smokepack_shf -- --nocapture )
           test -s "$SMOKEPACK_REPORT"
+          python3 code/tools/package_fixtures.py staging/bundle staging/compiled shf-checked --native-status passed --native-report "$SMOKEPACK_REPORT" --workflow-run "$GITHUB_RUN_ID"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smokepack-daily-native-shf
@@ -197,7 +201,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: rakshas-oss/Overhauled
-          ref: da112ec4098f4a9dc6db64fc7939d193f82ea6a5
+          ref: ae105ffe94553cb239c0b3da108550ad0cc47ea8
           path: overhauled
           persist-credentials: false
       - name: Select Stovecoil's SHA-256 Git object format
@@ -212,8 +216,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$(git -C overhauled rev-parse HEAD)" == "da112ec4098f4a9dc6db64fc7939d193f82ea6a5" ]]
-          pin=47ecec3c6097eca2e7a2a19091398e4a967de4ab181f2ca06408d8ec881fc8e8
+          [[ "$(git -C overhauled rev-parse HEAD)" == "ae105ffe94553cb239c0b3da108550ad0cc47ea8" ]]
+          pin=28159570e58cb97e296672c87668429b207c31b174de31d151b6cf1ee2eb30ec
           if [[ "$(git -C stovecoil rev-parse HEAD)" != "$pin" ]]; then
             git -C stovecoil fetch --depth=1 origin "$pin"
             git -C stovecoil checkout --detach "$pin"
@@ -242,8 +246,10 @@ jobs:
           cargo test --locked --manifest-path overhauled/rust/Cargo.toml --test smokepack_native -- --nocapture
           cargo generate-lockfile --manifest-path stovecoil/Cargo.toml
           cargo test --locked --manifest-path stovecoil/Cargo.toml -p stovecoil-core --test smokepack_native -- --nocapture
+          cargo test --locked --manifest-path stovecoil/Cargo.toml -p stovecoil-cli --bin stovecoil-alerts
           cp stovecoil/Cargo.lock stovecoil-Cargo.lock
           python3 tools/native_evidence.py report staging/bundle staging/compiled native-ecosystem-report.json --stovecoil-lock stovecoil-Cargo.lock
+          python3 tools/package_fixtures.py staging/bundle staging/compiled ecosystem-checked --native-status pending --workflow-run "$GITHUB_RUN_ID" --ecosystem-status passed --ecosystem-report native-ecosystem-report.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smokepack-native-ecosystem

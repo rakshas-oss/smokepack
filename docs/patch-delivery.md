@@ -1,6 +1,6 @@
 # From an affected Stovecoil asset to a reviewed update
 
-The planner prepares one unsigned proposal. It matches the exact target, asset
+The planner prepares one unsigned proposal. CI also exercises this exact proposal format using an invented local alert and the synthetic WASM fixtures; YuKKi signs and tests it in an ephemeral slot. Daily native conformance pins the published Stovecoil v0.3.0 and YuKKi-OS v6.35.0 releases; it does not install a product patch. It matches the exact target, asset
 and CVE in a successful Stovecoil v1 browser snapshot less than 24 hours old.
 Only 100 pairs are exported. Review the omitted count and consult full
 inventory for missing pairs. Treat snapshots as untrusted evidence.

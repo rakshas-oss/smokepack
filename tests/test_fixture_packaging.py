@@ -27,6 +27,17 @@ class FixturePackagingTests(unittest.TestCase):
                            check=True, timeout=10, capture_output=True)
             subprocess.run(["node", str(ROOT / "tools/execute_fixtures.mjs"), str(compiled)],
                            check=True, timeout=10, capture_output=True)
+            from tools.synthetic_release_proposal import prepare, proposal_bytes, CVE, TARGET
+            prepare(compiled)
+            for fixture in smokepack.NAMES:
+                raw = (compiled / f"{fixture}-proposal.json").read_bytes()
+                self.assertEqual(raw, proposal_bytes(compiled, fixture))
+                manifest_value = json.loads(raw)
+                self.assertEqual(manifest_value["advisory"], CVE)
+                self.assertEqual(manifest_value["target"], TARGET)
+                self.assertEqual(manifest_value["generation"], 2)
+                self.assertEqual(bytes(manifest_value["replacement_sha256"]).hex(),
+                                 sha((compiled / f"{fixture}-workaround.wasm").read_bytes()))
             out = root / "completed"
             package(bundle, compiled, None, out, "pending", "1234")
             report = json.loads((out / "completion.json").read_text())

@@ -13,7 +13,8 @@ REPOSITORIES = ("Overhauled", "YuKKi-OS", "Stovecoil", "smokepack")
 MAX_FILES = 16
 MAX_BLOB = 128 * 1024
 MAX_PATCH = 512 * 1024
-COMMIT = re.compile(r"[0-9a-f]{40}")
+COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+OBJECT_ID_LENGTHS = {"sha1": 40, "sha256": 64}
 CVE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,19}")
 PATH = re.compile(r"[A-Za-z0-9_./-]{1,240}")
 EXTENSIONS = {".rs", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx",
@@ -54,8 +55,15 @@ def selected_path(value):
     return value
 
 
+def object_format(root):
+    value = git(root, "rev-parse", "--show-object-format", limit=128).decode().strip()
+    require(value in OBJECT_ID_LENGTHS, "unsupported repository Git object format")
+    return value
+
+
 def exact_commit(root, value):
-    require(isinstance(value, str) and COMMIT.fullmatch(value), "expected an exact 40-character Git commit ID")
+    require(isinstance(value, str) and COMMIT.fullmatch(value), "expected a full SHA-1 or SHA-256 Git commit ID")
+    require(len(value) == OBJECT_ID_LENGTHS[object_format(root)], "commit ID length does not match Git object format")
     actual = git(root, "rev-parse", "--verify", value + "^{commit}", limit=128).decode().strip()
     require(actual == value, "commit ID did not resolve exactly")
     return actual
@@ -147,7 +155,8 @@ def build(checkout, name, base, fixed, files, cve, output, reviewed=False, archi
         }
     digest = hashlib.sha256(patch).hexdigest()
     report = {
-        "schema": 1, "repository": owner, "base_commit": base, "reviewed_fixed_commit": fixed,
+        "schema": 1, "repository": owner, "git_object_format": object_format(root),
+        "base_commit": base, "reviewed_fixed_commit": fixed,
         "cve": cve, "cve_applicability": "operator asserted; not independently determined",
         "scope": "selected reviewed source changes for an authorized local repository",
         "reviewed_reference_confirmed_by_operator": True, "patch_sha256": digest,

@@ -10,6 +10,7 @@ import kev_ledger as kev
 from fixture_catalog import DOMAIN, DOMAINS, names_for
 from readable_reports import package_readme, fixture_readme
 from cve_index import FILENAME as CVE_INDEX, build_index, index_bytes
+from synthetic_release_proposal import proposal_bytes
 
 MAX_JSON = 256 * 1024
 
@@ -56,7 +57,8 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
         need(native is not None, "native report required")
         shf = load(native)
         need(shf["schema"] == 2 and shf["result"] == "passed" and shf["runtime"] == "YuKKi-OS Security Hypercompiler Fabric"
-             and shf["runtime_revision"] == "a0483f61f71d86e5b5da58c771e4b99cce834769"
+             and shf["runtime_release"] == "v6.35.0"
+             and shf["runtime_revision"] == "e30c0b63aebea0c782053c044f8169d0281fc757"
              and shf["fixture_date"] == source["date"] and shf["archive_manifest_sha256"] == digest,
              "native identity mismatch")
         need([f["fixture_id"] for f in shf["fixtures"]] == names, "native fixture set mismatch")
@@ -103,6 +105,9 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
              and h["workaround_passed"] == len(vectors), "test counts")
         if shf:
             result = shf["fixtures"][i]
+            proposal = proposal_bytes(compiled, name)
+            need(result["smokepack_proposal_sha256"] == sha(proposal), "SHF proposal digest mismatch")
+            files[f"{name}/shf-proposal.json"] = proposal
             need(result["artifact_identity"] == c["compiled"] and result["baseline_passed"] == baseline_pass
                  and result["workaround_passed"] == result["vector_count"] == len(vectors)
                  and result["failed_probe_preserved_baseline"] is True and result["signed_activation"] is True
@@ -135,6 +140,7 @@ def package(bundle, compiled, native, output, native_status, workflow_run, platf
     }
     if shf:
         completion["native_shf_restoration_verified"] = True
+        completion["native_shf_proposal_verified"] = True
     completion["native_ecosystem_status"] = ecosystem_status
     if ecosystem_status == "passed":
         need(ecosystem_report is not None, "native ecosystem evidence required")

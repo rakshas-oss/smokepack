@@ -43,16 +43,19 @@ class IndexTests(unittest.TestCase):
 
 
 class PrivateCasesTests(unittest.TestCase):
+    OBJECT_FORMAT = "sha1"
+    REPOSITORY = "Overhauled"
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.checkout = self.root / "checkout"
         self.checkout.mkdir()
-        self.git("init", "-q")
+        self.git("init", "-q", "--object-format=" + self.OBJECT_FORMAT)
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "Test")
-        self.git("remote", "add", "origin", "https://github.com/rakshas-oss/Overhauled.git")
+        self.git("remote", "add", "origin", f"https://github.com/rakshas-oss/{self.REPOSITORY}.git")
         (self.checkout / "example.py").write_text("def label():\n    return 'before'\n")
         self.git("add", ".")
         self.git("commit", "-qm", "invented benign baseline")
@@ -79,7 +82,7 @@ class PrivateCasesTests(unittest.TestCase):
                               text=True, capture_output=True).stdout
 
     def create(self, cve=CVE, reviewed=True, root=None, regression=("test_example.py",)):
-        return archive_candidate(self.checkout, "Overhauled", self.base, self.fixed,
+        return archive_candidate(self.checkout, self.REPOSITORY, self.base, self.fixed,
                                  ["example.py", "test_example.py"], list(regression), cve,
                                  self.advisory, root or self.private, reviewed)
 
@@ -89,6 +92,10 @@ class PrivateCasesTests(unittest.TestCase):
         self.assertEqual(first["status"], "archived")
         case = json.loads((dest / "case.json").read_bytes())
         self.assertEqual(case["identity"]["cve"], CVE)
+        review = json.loads((dest / "review.json").read_bytes())
+        self.assertEqual(review["git_object_format"], self.OBJECT_FORMAT)
+        self.assertEqual(len(review["base_commit"]), 64 if self.OBJECT_FORMAT == "sha256" else 40)
+        self.assertEqual(len(review["files"][0]["fixed_git_blob"]), len(self.base))
         self.assertEqual(case["identity"]["regression_files"], ["test_example.py"])
         self.assertEqual(case["regression_status"], "changed-files-present; execution-not-verified")
         self.assertFalse(case["production_approved"])
@@ -101,7 +108,7 @@ class PrivateCasesTests(unittest.TestCase):
 
     def test_plan_replay_preserves_success_and_reports_blocked(self):
         plan = self.root / "plan.json"
-        case = {"repository": "Overhauled", "checkout": str(self.checkout), "base": self.base,
+        case = {"repository": self.REPOSITORY, "checkout": str(self.checkout), "base": self.base,
                 "fixed": self.fixed, "cve": CVE, "files": ["example.py", "test_example.py"],
                 "regression_files": ["test_example.py"]}
         plan.write_text(json.dumps({"schema": 1, "cases": [case, {**case, "cve": "CVE-2099-9999"}]}))
@@ -111,6 +118,14 @@ class PrivateCasesTests(unittest.TestCase):
         self.assertEqual([r["status"] for r in second], ["already-archived", "blocked"])
         with self.assertRaises(ValueError):
             replay(plan, self.advisory, self.private, False)
+
+    def test_wrong_object_id_length_rejected_before_resolution(self):
+        from tools.production_patch import exact_commit
+        wrong = self.base[:40] if self.OBJECT_FORMAT == "sha256" else self.base + "0" * 24
+        with self.assertRaisesRegex(ValueError, "length does not match"):
+            exact_commit(self.checkout, wrong)
+        with self.assertRaises(ValueError):
+            exact_commit(self.checkout, self.base[:12])
 
     def test_tamper_rejected(self):
         dest = Path(self.create()["path"])
@@ -139,6 +154,11 @@ class PrivateCasesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.create(root=link)
         self.assertEqual(list(target.iterdir()), [])
+
+
+class StovecoilSha256CasesTests(PrivateCasesTests):
+    OBJECT_FORMAT = "sha256"
+    REPOSITORY = "Stovecoil"
 
 
 if __name__ == "__main__":

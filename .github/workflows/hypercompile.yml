@@ -44,9 +44,13 @@ jobs:
         env:
           SMOKEPACK_INPUT: ${{ github.workspace }}/compiled
           SMOKEPACK_REPORT: ${{ github.workspace }}/compiled/shf-execution-report.json
+          SMOKEPACK_RUNTIME_RELEASE: v6.34.0
+          SMOKEPACK_RUNTIME_REVISION: a0483f61f71d86e5b5da58c771e4b99cce834769
           CARGO_BUILD_JOBS: '2'
         run: |
           set -euo pipefail
+          python3 code/tools/synthetic_release_proposal.py compiled
+          [[ "$(git -C yukki rev-parse HEAD)" == "$SMOKEPACK_RUNTIME_REVISION" ]]
           cp code/tools/smokepack_shf.rs yukki/tests/smokepack_shf.rs
           cd yukki
           cargo test --locked --test smokepack_shf -- --nocapture
