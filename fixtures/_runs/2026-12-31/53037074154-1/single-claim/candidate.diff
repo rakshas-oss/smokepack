@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(claim, owner, count):
+-    return count >= 0
++    return count >= 0 and claim == owner

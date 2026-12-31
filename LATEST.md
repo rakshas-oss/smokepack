@@ -1,10 +1,10 @@
 # Latest archived Smokepack run
 
-**Archive date:** 2026-12-31 · [Actions run 52939969042](https://github.com/rakshas-oss/smokepack/actions/runs/52939969042)
+**Archive date:** 2026-12-31 · [Actions run 53037074154](https://github.com/rakshas-oss/smokepack/actions/runs/53037074154)
 
-**[Open the completed fixture package](fixtures/2026-12-31/README.md)**
+**[Open the completed fixture package](fixtures/_runs/2026-12-31/53037074154-1/README.md)**
 
-[Completion evidence](fixtures/2026-12-31/completion.json) · [Integrity manifest](fixtures/2026-12-31/manifest.json) · [Complete KEV ledger](fixtures/2026-12-31/kev-ledger.json) · [KEV risk report](fixtures/2026-12-31/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/2026-12-31/coverage.json) · [Critical advisory report](fixtures/2026-12-31/critical-feed-report.json)
+[Completion evidence](fixtures/_runs/2026-12-31/53037074154-1/completion.json) · [Integrity manifest](fixtures/_runs/2026-12-31/53037074154-1/manifest.json) · [Complete KEV ledger](fixtures/_runs/2026-12-31/53037074154-1/kev-ledger.json) · [KEV risk report](fixtures/_runs/2026-12-31/53037074154-1/kev-risk-report.json) · [KEV change history](kev/LATEST.json) · [Coverage report](fixtures/_runs/2026-12-31/53037074154-1/coverage.json) · [Critical advisory report](fixtures/_runs/2026-12-31/53037074154-1/critical-feed-report.json)
 
 | Measure | Result |
 | --- | --- |
@@ -19,14 +19,14 @@
 | Advisory collection | Some queries unavailable |
 | Signed synthetic restoration and reopen | Passed |
 | Feed queries responding | 13/15 |
-| Advisory records sampled | 67 |
+| Advisory records sampled | 69 |
 | Confirmed critical records | 19 |
 | Distinct critical CVE identifiers | 13 |
-| Critical records without a category mapping | 9 |
-| CISA KEV records retained | 1882/1882 |
+| Critical records without a category mapping | 8 |
+| CISA KEV records retained | 1883/1883 |
 | Known ransomware campaign use | 366 |
-| CISA forensic triage indicated | 172 |
-| Local urgent-review candidates | 1880 |
+| CISA forensic triage indicated | 173 |
+| Local urgent-review candidates | 1881 |
 | Production deployment | None |
 
 These are simulated defensive examples; no production software was patched or deployed. This navigation page is refreshed by the archive workflow; prior fixture packages are preserved.

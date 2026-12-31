@@ -1,0 +1,52 @@
+[
+  {
+    "args": [
+      5,
+      0,
+      10
+    ],
+    "baseline": true,
+    "expected": true,
+    "workaround": true
+  },
+  {
+    "args": [
+      10,
+      0,
+      10
+    ],
+    "baseline": true,
+    "expected": true,
+    "workaround": true
+  },
+  {
+    "args": [
+      11,
+      0,
+      10
+    ],
+    "baseline": true,
+    "expected": false,
+    "workaround": false
+  },
+  {
+    "args": [
+      -1,
+      0,
+      10
+    ],
+    "baseline": false,
+    "expected": false,
+    "workaround": false
+  },
+  {
+    "args": [
+      1,
+      0,
+      0
+    ],
+    "baseline": true,
+    "expected": false,
+    "workaround": false
+  }
+]

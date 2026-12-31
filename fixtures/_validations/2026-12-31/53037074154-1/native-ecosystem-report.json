@@ -1,0 +1,26 @@
+{
+  "overhauled": {
+    "fixture_count": 16,
+    "logical_lane_selection": true,
+    "physical_numa_claim": false,
+    "release_verified": true,
+    "request_and_byte_caps": true,
+    "retained_bytes": 2960,
+    "revision": "da112ec4098f4a9dc6db64fc7939d193f82ea6a5"
+  },
+  "schema": 1,
+  "scope": "native synthetic conformance; no target execution or deployment",
+  "source_manifest_sha256": "78a31a7deddf4610dcedc58d1426067d80f56f366dfc6892cd5016ae16f95a9b",
+  "stovecoil": {
+    "applicability_claim": false,
+    "exact_cve_join": true,
+    "idempotent_provenance": true,
+    "ledger_records": 1883,
+    "ledger_sha256": "2f588654c43626419fb9eab19fd34537d04d04f42fb40312d031d13cf0147eb9",
+    "ledger_status": "verified",
+    "mismatched_id_rejected": true,
+    "resolved_lock_sha256": "c669c3402a1511d34e291cfe79c9fbe8d6bdef0d305030035afc7bae79bcdc61",
+    "revision": "47ecec3c6097eca2e7a2a19091398e4a967de4ab181f2ca06408d8ec881fc8e8",
+    "synthetic_scope_verified": true
+  }
+}
