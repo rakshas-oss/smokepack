@@ -4,7 +4,7 @@
 
 Smokepack collects public vulnerability advisories, highlights critical issues and known exploitation, and tests small examples of defensive fixes. It helps users understand vulnerabilities, review security updates and independently inspect the evidence.
 
-It also exports private, real Git patch candidates from maintainer-reviewed fixes for authorized Rakshas-OSS local checkouts. It does not scan live systems, create product-specific exploits or install patches.
+It also exports private, real Git patch candidates from maintainer-reviewed fixes for authorized Rakshas-OSS local checkouts. It does not scan live systems, create product-specific exploits or install patches through the exporter. A separate [operator-run installer](docs/patch-delivery.md) supports approved Debian packages and parallel kernel images.
 
 ## Start here
 
