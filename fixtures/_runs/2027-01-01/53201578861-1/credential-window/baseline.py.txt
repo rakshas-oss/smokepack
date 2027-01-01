@@ -1,0 +1,2 @@
+def evaluate(issued, now, expires):
+    return issued <= now

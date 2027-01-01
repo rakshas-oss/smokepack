@@ -1,0 +1,2 @@
+def evaluate(declared, approved, version):
+    return version >= 0 and declared == approved
