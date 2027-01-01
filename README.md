@@ -16,7 +16,7 @@ It also exports private, real Git patch candidates from maintainer-reviewed fixe
 | Find distinct CVE review tasks and archive reviewed source fixes | [CVE-specific source archive](docs/cve-source-archive.md) |
 | Export a real Git patch from a reviewed fix | [Production patch candidates](docs/production-patches.md) |
 | Review selected source files associated with a CVE | [Local source-code review](docs/user-guide.md#5-review-source-code-for-a-cve) |
-| Ask an OpenAI model to help interpret the evidence | [Optional AI-assisted review](docs/user-guide.md#6-optional-openai-assisted-review) |
+| Ask a model of your choice to help interpret the evidence | [Optional AI-assisted review](docs/user-guide.md#6-optional-llm-assisted-review) |
 | Run Smokepack yourself | [Quick start](docs/user-guide.md#3-run-smokepack-locally) |
 | See what the other Rakshas-OSS projects contribute | [Native ecosystem](docs/native-ecosystem.md) |
 | Inspect sources, limits and verification | [Technical reference](docs/technical-reference.md) |
@@ -41,7 +41,7 @@ The pipeline is scheduled four times daily: **3:17 a.m., 9:17 a.m., 3:17 p.m. an
 | Local source-code review | Inspect explicitly selected local source files and compare them with an optional vendor-fixed reference; mark changed source ranges for authorized review. |
 | Production patch candidate | Export selected, reviewed changes from an exact local fixed commit into a private Git patch, with an application check and integrity record. |
 
-The guidance modes read a verified local bundle or compatible completed package; the production exporter works from local Git commits and can optionally verify an archive for advisory context. The source-review mode also reads explicitly selected local source files without uploading or executing them by default. Optional OpenAI assistance is an explicit external API request; source text is sent only with a separate consent flag. No mode scans a target, downloads a product patch, or authorizes deployment. Production candidates are local-only and require separate build, review and staging approval. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
+The guidance modes read a verified local bundle or compatible completed package; the production exporter works from local Git commits and can optionally verify an archive for advisory context. The source-review mode also reads explicitly selected local source files without uploading or executing them by default. Optional LLM assistance is an explicit request to your selected model server; source text is sent only with a separate consent flag. No mode scans a target, downloads a product patch, or authorizes deployment. Production candidates are local-only and require separate build, review and staging approval. Follow the [step-by-step user guide](docs/user-guide.md) for commands and output interpretation.
 
 ## How the ecosystem fits together
 

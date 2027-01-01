@@ -10,16 +10,18 @@ Confirm the affected build, vendor advisory and fix independently.
 
 Use Python 3.11+, a verified Smokepack archive and an authenticated vendor
 package. Replace the example identifiers and versions with real inventory
-and package values. For OpenAI metadata review install the optional OpenAI
-SDK and configure OPENAI_API_KEY and OPENAI_MODEL as in the [guide](user-guide.md).
-Omit --openai for offline use. Only public advisory evidence goes to the
+and package values. For optional model-assisted metadata review choose a provider,
+model and any required credentials as in the [LLM guide](user-guide.md#6-optional-llm-assisted-review).
+Omit `--llm metadata` and the provider options for offline use. Only public advisory evidence goes to the
 model. Known exploited entries receive expedited review. The model helps
 plan verification and recovery. It cannot select hosts, supply executables,
-sign a manifest or authorize installation.
+sign a manifest or authorize installation. An unavailable model review prevents the
+proposal from being written; omit the opt-in to prepare an offline proposal.
+The old `--openai` flag remains an alias for `--llm metadata --provider openai`.
 
 ```sh
 python3 tools/patch_plan.py --alerts stovecoil-alerts.json --archive readable-results \
-  --target node-a --asset server-a --cve CVE-2099-1000 --openai \
+  --target node-a --asset server-a --cve CVE-2099-1000 --llm metadata --provider ollama --model qwen2.5:7b \
   --artifact vendor.deb --output private-review kernel \
   --architecture amd64 --running 6.1.0-30-amd64 --installed 6.1.124-1 \
   --release 6.1.0-31-amd64 --version 6.1.128-1

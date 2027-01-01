@@ -12,6 +12,7 @@ from fixture_catalog import DESCRIPTIONS, NAMES
 from tools.source_review import review
 from tools.cve_index import FILENAME as CVE_INDEX, MAX_INDEX_BYTES, build_index, index_bytes
 from tools.llm_review import analyze, ReviewUnavailable
+from tools.llm_providers import PROVIDERS, provider_name
 
 
 def read_file(root, name, limit=smokepack.MAX_FILE):
@@ -130,11 +131,13 @@ def main():
     source.add_argument("--source-root", type=Path, required=True)
     source.add_argument("--reference-root", type=Path)
     source.add_argument("--file", action="append", required=True, dest="files", help="Exact relative source path (repeat up to 16 times)")
-    r.add_argument("--llm", choices=["metadata"], help="Opt into external OpenAI advisory review")
-    r.add_argument("--model", help="OpenAI model (or set OPENAI_MODEL)")
-    source.add_argument("--llm", choices=["metadata", "source"], help="Opt into external OpenAI review")
-    source.add_argument("--model", help="OpenAI model (or set OPENAI_MODEL)")
-    source.add_argument("--allow-source-upload", action="store_true", help="Explicitly permit selected source text to be sent to OpenAI")
+    r.add_argument("--llm", choices=["metadata"], help="Opt into model-assisted advisory review")
+    source.add_argument("--llm", choices=["metadata", "source"], help="Opt into model-assisted review")
+    for command in (r, source):
+        command.add_argument("--provider", choices=PROVIDERS, help="LLM provider (or SMOKEPACK_LLM_PROVIDER)")
+        command.add_argument("--model", help="Model ID (or SMOKEPACK_LLM_MODEL)")
+        command.add_argument("--base-url", help="Operator-configured compatible/Ollama API base (or SMOKEPACK_LLM_BASE_URL)")
+    source.add_argument("--allow-source-upload", action="store_true", help="Explicitly permit selected source text to be sent to the chosen model server")
     args = parser.parse_args()
     llm = getattr(args, "llm", None)
     allow_upload = getattr(args, "allow_source_upload", False)
@@ -142,8 +145,8 @@ def main():
         parser.error("--llm source requires --allow-source-upload")
     if allow_upload and llm != "source":
         parser.error("--allow-source-upload is only valid with --llm source")
-    if getattr(args, "model", None) and not llm:
-        parser.error("--model requires --llm")
+    if any(getattr(args, option, None) is not None for option in ("provider", "model", "base_url")) and not llm:
+        parser.error("--provider, --model and --base-url require --llm")
     try:
         if args.mode == "demo":
             result = demo(args.archive, args.fixture)
@@ -153,10 +156,13 @@ def main():
             if args.mode == "source-review":
                 result = review(result, args.source_root, args.files, args.reference_root, capture=captured)
             if llm:
+                selected = None
                 try:
-                    result["llm_review"] = analyze(result, llm, args.model, captured, allow_upload)
+                    selected = provider_name(args.provider)
+                    result["llm_review"] = analyze(result, llm, args.model, captured, allow_upload,
+                                                   provider=selected, base_url=args.base_url)
                 except ReviewUnavailable as exc:
-                    result["llm_review"] = {"status": "unavailable", "provider": "OpenAI",
+                    result["llm_review"] = {"status": "unavailable", "provider": selected,
                                             "mode": llm, "reason": str(exc)}
                     print(json.dumps(result, indent=2, ensure_ascii=True))
                     parser.exit(1)
