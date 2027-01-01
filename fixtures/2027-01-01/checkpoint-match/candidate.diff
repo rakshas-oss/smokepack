@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(stored, supplied, revision):
+-    return revision >= 0
++    return revision >= 0 and stored == supplied

@@ -1,0 +1,2 @@
+def evaluate(requested, allowed, active):
+    return active > 0 and requested == allowed

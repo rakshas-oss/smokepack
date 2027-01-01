@@ -1,0 +1,6 @@
+--- a/toy.py
++++ b/toy.py
+@@ -1,2 +1,2 @@
+ def evaluate(offset, elements, capacity):
+-    return offset >= 0 and elements >= 0
++    return offset >= 0 and elements >= 0 and offset + elements <= capacity
