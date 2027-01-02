@@ -134,46 +134,75 @@ python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --s
 
 Open the reported ranges in your authorized local editor and review the vendor's defensive changes. A differing file may contain unrelated changes; matching files may omit other vulnerable code. Newline or encoding differences may affect byte hashes without changing reported line ranges. A missing literal CVE reference is not evidence of safety. The tool does not authenticate the reference, perform semantic vulnerability detection, identify dangerous inputs, or synthesize a patch.
 
-Without optional OpenAI assistance, the report prints no source snippets and does not upload the source or report. Keep the output private because paths, fingerprints and advisory context may be sensitive. Review only source you are authorized to inspect and use the vendor-supported change-control process described above.
+Without optional LLM assistance, the report prints no source snippets and does not upload the source or report. Keep the output private because paths, fingerprints and advisory context may be sensitive. Review only source you are authorized to inspect and use the vendor-supported change-control process described above.
 
-## 6. Optional OpenAI-assisted review
+## 6. Optional LLM-assisted review
 
-Use an OpenAI language model to interpret the verified advisory record, explain defensive changes between selected local and reference source, and identify evidence still needed to review a vendor-supported change. Model suggestions are not verified findings.
+Choose a local or hosted language model to interpret verified advisory records, explain defensive changes between selected local and reference source, and identify missing evidence for a vendor-supported change. Model suggestions are not verified findings.
 
-This is a **manual opt-in**; the six-hour public archive workflow never calls OpenAI. The standard local commands do not require the SDK or an API key.
+This is a **manual opt-in**; the six-hour public archive workflow never contacts a model. Python 3.11+ is sufficient; no provider SDK is required.
 
-### Setup
+### Choose a model and server
 
-1. Install the optional official SDK: `python3 -m pip install openai`.
-2. Configure an OpenAI Platform API key securely through the `OPENAI_API_KEY` environment variable. Do not put the key into repository files, shell examples, command arguments, or public CI.
-3. Supply an available model with `--model` or configure `OPENAI_MODEL`. The commands below use an example model from the [OpenAI developer quickstart](https://developers.openai.com/api/docs/quickstart); use a structured-output-compatible model available to your API project. API usage is billed separately from ChatGPT.
+Select the API protocol with `--provider` (or `SMOKEPACK_LLM_PROVIDER`) and an available model ID with `--model` (or `SMOKEPACK_LLM_MODEL`). There is no fixed model catalog. Configure credentials through environment variables, not command arguments, committed files or public CI.
+
+| Provider option | Server/API | Configuration |
+| --- | --- | --- |
+| `ollama` | Local Ollama HTTP API | Default `http://127.0.0.1:11434/api`; any installed chat model |
+| `compatible` | Chat-completions-compatible servers: vLLM, llama.cpp, LM Studio, OpenRouter, Groq, Mistral, DeepSeek, Hugging Face routers, Azure OpenAI v1 and others | Required `--base-url` (or `SMOKEPACK_LLM_BASE_URL`); optional `SMOKEPACK_LLM_API_KEY` bearer token |
+| `anthropic` | [Claude Messages API](https://platform.claude.com/docs/en/api/http/messages/create) | `ANTHROPIC_API_KEY` or `SMOKEPACK_LLM_API_KEY` |
+| `gemini` | [Google Gemini Developer API](https://ai.google.dev/api/generate-content) | `GEMINI_API_KEY` or `SMOKEPACK_LLM_API_KEY` |
+| `openai` | [OpenAI Responses API](https://developers.openai.com/api/docs/guides/text) | `OPENAI_API_KEY` or `SMOKEPACK_LLM_API_KEY` |
+
+For Ollama on another server, set a base URL ending in `/api`; set `SMOKEPACK_LLM_API_KEY` if that server expects bearer authentication. For a compatible server, use its API base (usually ending in `/v1`, not `/chat/completions`). Remote connections require HTTPS; plain HTTP is allowed only for loopback addresses. Custom bases are supported only for the `compatible` and `ollama` protocols; other native providers use fixed API addresses. The generic key is scoped to the provider you select; unset it before switching servers unless it is valid for the next one. Vendor-specific keys are not forwarded to custom endpoints.
+
+The model must support the selected non-streaming chat/response protocol and produce complete JSON. Not every model, endpoint, authentication scheme, or feature is compatible. Other APIs (such as direct AWS Bedrock or Vertex AI) need a compatible gateway or a separate adapter. Model names may include organization and tag identifiers. The tool does not download or run model weights itself.
 
 ### Review public advisory information
 
-```sh
-python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000 --llm metadata --model gpt-6.3-astra
-```
-
-### Review source evidence without sending the source text
+Local Ollama example (start your server and install the model separately):
 
 ```sh
-python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs --llm metadata --model gpt-6.3-astra
+python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000 \
+  --llm metadata --provider ollama --model qwen2.5:7b
 ```
 
-Metadata mode sends public advisory context, anonymous file IDs, file extensions, counts and change ranges—not source text, file paths or hashes. Even structural metadata may be sensitive; use these options only if your organization permits external processing.
+Local alternative via an OpenAI-compatible API:
+
+```sh
+python3 tools/guidance.py remediation readable-results --cve CVE-2099-1000 \
+  --llm metadata --provider compatible --base-url http://127.0.0.1:8000/v1 \
+  --model YOUR_MODEL_ID
+```
+
+For a hosted gateway, replace the base URL and model ID with the provider's documented values and securely configure its credential as `SMOKEPACK_LLM_API_KEY` if required. To use a native hosted provider, select `anthropic`, `gemini` or `openai` with a model available to your account and its corresponding key. Hosted usage may incur charges.
+
+For repeated use, set `SMOKEPACK_LLM_PROVIDER`, `SMOKEPACK_LLM_MODEL` and, when needed, `SMOKEPACK_LLM_BASE_URL` instead of passing flags. Legacy `OPENAI_MODEL` and `OPENAI_API_KEY` still work with the OpenAI provider; an existing legacy-only environment implies that provider. New configurations should always select one explicitly. There is no automatic provider failover or request retry.
+
+### Review source evidence without sending source text
+
+```sh
+python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 \
+  --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs \
+  --llm metadata --provider ollama --model qwen2.5:7b
+```
+
+Metadata mode sends public advisory context, anonymous file IDs, file extensions, counts and change ranges—not source text, file paths or hashes. Even structural metadata may be sensitive; use these options only if your organization permits processing at the chosen destination.
 
 ### Let the model examine selected source text
 
 ```sh
-python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs --llm source --allow-source-upload --model gpt-6.3-astra
+python3 tools/guidance.py source-review readable-results --cve CVE-2099-1000 \
+  --source-root ./local-source --reference-root ./vendor-fixed-source --file src/rule.rs \
+  --llm source --allow-source-upload --provider ollama --model qwen2.5:7b
 ```
 
-Replace the invented source paths and CVE with your authorized review inputs. This explicitly sends the selected local and reference text to the OpenAI API. Review the selection for credentials, private data and licensing restrictions first; do not submit source you cannot share. The total source text is capped at 64 KiB and the full serialized review input at 128 KiB; narrow your file selection if these limits are exceeded.
+Replace the invented CVE and paths with your authorized review inputs. This sends the selected local and reference text to the configured server, even if it is on your own machine. A local gateway may itself forward requests to a hosted model; confirm its routing and retention settings. Review selected files for credentials, private data and licensing restrictions before sending them. The total source text is capped at 64 KiB and serialized evidence at 128 KiB.
 
-There is no automatic repository upload, patch generation, tool execution or deployment. The client requests non-persisted responses (`store=False`); that is not a promise of zero data retention. Consult the [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and your project's settings.
+There is no automatic repository upload, patch generation, tool execution or deployment. The OpenAI adapter requests `store=false`; other APIs and gateways have their own retention policies. No adapter promises zero data retention.
 
 ### Read the AI result
 
-The local report retains its original evidence. An optional `llm_review` section contains provisional observations keyed to anonymous file IDs, review and verification suggestions, missing evidence, and limitations. The local file-ID map lets you find the corresponding selected paths. The model can misinterpret evidence or follow misleading source text; independently verify all claims against current vendor advice. Do not treat the result as a proven finding or safe patch or publish private review output.
+The deterministic local report retains its original evidence. An optional `llm_review` section records the provider, requested model, provisional observations keyed to anonymous file IDs, review and verification suggestions, missing evidence, and limitations. The local file-ID map lets you find the selected paths. Models can misinterpret evidence or follow misleading source text; verify all claims independently against current vendor guidance. Do not treat the result as a proven finding or safe patch or publish private review output.
 
-An incomplete response, missing API key, failure, or malformed model JSON is recorded as `unavailable` with a nonzero exit status; the deterministic review remains visible. No model response is needed for Smokepack's automated archive.
+An incomplete, failed or malformed model response is recorded as `unavailable` with a nonzero exit status; deterministic evidence remains visible. No model response is needed for Smokepack's automated archive.

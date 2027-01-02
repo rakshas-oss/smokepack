@@ -100,12 +100,18 @@ def proposal(args, now):
 
 def main():
     from guidance import remediation, analyze
+    from tools.llm_providers import PROVIDERS, ReviewUnavailable
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("alerts", "archive", "artifact", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("target", "asset", "cve"):
         parser.add_argument("--" + name, required=True)
-    parser.add_argument("--openai", action="store_true")
+    llm_mode = parser.add_mutually_exclusive_group()
+    llm_mode.add_argument("--llm", choices=["metadata"], help="Opt into model-assisted advisory review")
+    llm_mode.add_argument("--openai", action="store_true", help="Legacy alias for --llm metadata --provider openai")
+    parser.add_argument("--provider", choices=PROVIDERS)
+    parser.add_argument("--model")
+    parser.add_argument("--base-url")
     sub = parser.add_subparsers(dest="kind", required=True)
     deb = sub.add_parser("deb")
     for name in ("package", "architecture", "installed", "version"):
@@ -118,6 +124,11 @@ def main():
     wasm.add_argument("--component", required=True)
     wasm.add_argument("--generation", type=int, required=True)
     args = parser.parse_args()
+    if args.openai and args.provider not in (None, "openai"):
+        parser.error("--openai conflicts with a non-OpenAI provider")
+    if not (args.llm or args.openai) and any(
+            value is not None for value in (args.provider, args.model, args.base_url)):
+        parser.error("--provider, --model and --base-url require --llm metadata")
     if args.kind == "kernel":
         args.package = "linux-image-" + args.release
     manifest, report = proposal(args, int(time.time()))
@@ -130,8 +141,13 @@ def main():
         "deb": "Test the pinned vendor upgrade and check dependent services.",
         "wasm": "Compile and smoke-test the signed guest before authenticated handoff.",
     }[args.kind]
-    if args.openai:
-        report["guidance"] = analyze(evidence, "metadata", None, None, False)
+    if args.llm or args.openai:
+        try:
+            report["guidance"] = analyze(evidence, "metadata", args.model,
+                                         provider="openai" if args.openai else args.provider,
+                                         base_url=args.base_url)
+        except ReviewUnavailable as exc:
+            parser.exit(1, f"LLM review unavailable; no proposal written: {exc}\n")
     args.output.mkdir(mode=0o700)
     for name, data in (("review", report), ("manifest", manifest)):
         (args.output / (name + ".json")).write_text(json.dumps(data, sort_keys=True), encoding="ascii")

@@ -55,4 +55,4 @@ The successful application check means the patch fits the recorded base, not tha
 
 Independently review the selected patch and its omitted dependencies, verify its provenance, and replay the complete existing CI suite in a clean staging checkout at the exact base. Do not weaken or bypass tests. A maintainer must approve release and test rollback, monitoring, and recovery. Use the repository's normal pull-request and release process. Smokepack never automatically applies, merges, pushes or deploys production candidates, and the four-times-daily public archive remains synthetic-only.
 
-The exporter does not invoke OpenAI or transmit data. Optional AI-assisted advisory review remains informational and separate.
+The exporter does not invoke a model server or transmit data. Optional AI-assisted advisory review remains informational and separate.
