@@ -1,0 +1,2 @@
+def evaluate(value, minimum, maximum):
+    return value >= minimum
