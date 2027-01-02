@@ -47,6 +47,16 @@ The guidance modes read a verified local bundle or compatible completed package;
 
 Read the [Rakshas-OSS research abstract](https://github.com/rakshas-oss/YuKKi-OS/blob/main/docs/RESEARCH_ABSTRACT.md) for Smokepack’s role in testing reviewed fixes and links to the three papers on Zenodo.
 
+Latest research editions (2 January 2027, CC BY 4.0); see [CITATION.cff](CITATION.cff):
+
+- **Research Program, v1.3** — [10.5281/zenodo.25901301](https://doi.org/10.5281/zenodo.25901301) ([all versions](https://doi.org/10.5281/zenodo.25182194)).
+- **Architectural Review and Reproducibility Assessment, v1.2** — [10.5281/zenodo.25901346](https://doi.org/10.5281/zenodo.25901346) ([all versions](https://doi.org/10.5281/zenodo.25461149)).
+- **The Conductor and the Fault Lines, v1.1** — [10.5281/zenodo.25901357](https://doi.org/10.5281/zenodo.25901357) ([all versions](https://doi.org/10.5281/zenodo.25621516)) (security, QoS and industrial-control boundaries).
+
+See the [publication register](https://github.com/rakshas-oss/YuKKi-OS/blob/main/docs/RESEARCH_PUBLICATION.md) for earlier immutable editions. The addenda pin [Smokepack source](https://github.com/rakshas-oss/smokepack/commit/5b6e34e8e40f84d03c32af1b47502d83a755c248). The merged development scope includes deduplicated CVE review, exact-commit reviewed patch export, separately operator-approved signed Debian/Ubuntu package and parallel kernel-image staging, and optional provider-neutral AI assistance. Metadata is the default model input; source sharing requires explicit consent. These are not autonomous deployment, live kernel patching, or certification of AI output.
+
+These are research DOIs, not software-release identifiers, security certifications or evidence of deployed patches.
+
 | Project | Contribution |
 | --- | --- |
 | [Stovecoil](https://github.com/rakshas-oss/Stovecoil) | Validate vulnerability identifiers, advisory information and evidence provenance (where the information came from). |
